@@ -578,3 +578,13 @@ article table tbody tr:last-child td{
 .seo-internal-promo--compact h2{font-size:clamp(19px,2vw,24px)}
 @media(max-width:740px){.seo-internal-promo{flex-direction:column;align-items:stretch;padding:22px 19px;gap:18px;border-radius:19px}.seo-internal-promo__cta{width:100%;justify-content:space-between}.seo-internal-promo p{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.seo-internal-promo__cta{transition:none}.seo-internal-promo__cta:hover{transform:none}}
+
+/* MarketAPro brand identity — generated mark, vector adaptation for web. */
+.brand .brand-badge,.brand .logo-mark{
+  background:#041635 url('/assets/brand/marketapro-icon.svg') center/contain no-repeat;
+  width:40px;height:40px;flex:0 0 40px;border-radius:10px;box-shadow:none;
+}
+.brand .brand-title,.brand .logo-text{display:block;line-height:1.15}
+.brand .brand-title .marketapro-wordmark,.brand .logo-text .marketapro-wordmark{display:block;width:120px;height:auto;max-width:100%;direction:ltr}
+.brand .brand-sub{line-height:1.35}
+@media(max-width:480px){.brand .brand-badge,.brand .logo-mark{width:36px;height:36px;flex-basis:36px}.brand .brand-title .marketapro-wordmark,.brand .logo-text .marketapro-wordmark{width:110px}}
