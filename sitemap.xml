@@ -13,7 +13,7 @@ xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <!-- مركز SEO والأدلة -->
   <url>
     <loc>https://marketapro.com/seo/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -45,7 +45,7 @@ xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 
   <url>
     <loc>https://marketapro.com/seo/%D8%B4%D8%B1%D9%83%D8%A9-%D8%B3%D9%8A%D9%88-%D9%81%D9%8A-%D9%85%D8%B5%D8%B1/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
