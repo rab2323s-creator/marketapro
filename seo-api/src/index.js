@@ -10,6 +10,6 @@ export default {
     }
     const ok = (path === "/" || path === "/health") && (request.method === "GET" || request.method === "HEAD");
     const status = ok ? 200 : (path === "/" || path === "/health") ? 405 : 404;
-    return new Response(request.method === "HEAD" ? null : JSON.stringify(ok ? {service:"marketapro-seo-api",status:"ok",stage:"bootstrap",analysisAvailable:false} : {error:status === 405 ? "method_not_allowed" : "not_found"}), {status,headers});
+    return new Response(request.method === "HEAD" ? null : JSON.stringify(ok ? {service:"marketapro-seo-api",status:"ok",stage:"bootstrap",version:"0.1.0",analysisAvailable:false} : {error:status === 405 ? "method_not_allowed" : "not_found"}), {status,headers});
   }
 };
