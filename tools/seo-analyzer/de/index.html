@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xldvMz20BlnvbkumBvN3+SBvHEeYdcMVADFP6lQaGLQ='; style-src 'self'; img-src 'self'; connect-src 'self' https://marketapro-seo-api.rab2323s.workers.dev; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Kostenloser SEO-Check | MarketAPro</title>
+  <meta name="description" content="Kostenlose SEO-Analyse für Crawlbarkeit, Metadaten, Überschriften und Serverleistung mit Nachweisen und Export.">
+  <link rel="canonical" href="https://marketapro.com/tools/seo-analyzer/de/">
+  <link rel="alternate" hreflang="ar" href="https://marketapro.com/tools/seo-analyzer/">
+  <link rel="alternate" hreflang="en" href="https://marketapro.com/tools/seo-analyzer/en/">
+  <link rel="alternate" hreflang="de" href="https://marketapro.com/tools/seo-analyzer/de/">
+  <link rel="alternate" hreflang="x-default" href="https://marketapro.com/tools/seo-analyzer/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kostenloser SEO-Check | MarketAPro">
+  <meta property="og:description" content="Kostenlose SEO-Analyse für Crawlbarkeit, Metadaten, Überschriften und Serverleistung mit Nachweisen und Export.">
+  <meta property="og:url" content="https://marketapro.com/tools/seo-analyzer/de/">
+  <meta property="og:image" content="https://marketapro.com/assets/og-home.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tools/seo-analyzer/audit.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kostenloser SEO-Check","url":"https://marketapro.com/tools/seo-analyzer/de/","description":"Kostenlose SEO-Analyse für Crawlbarkeit, Metadaten, Überschriften und Serverleistung mit Nachweisen und Export.","inLanguage":"de","applicationCategory":"BusinessApplication","operatingSystem":"Any","publisher":{"@type":"Organization","name":"MarketAPro","url":"https://marketapro.com/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
+  <script type="module" src="/tools/seo-analyzer/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#audit-form">Zur Prüfung springen</a>
+  <header class="top">
+    <div class="container top-bar">
+      <a class="brand" href="/" aria-label="MarketAPro"><img src="/assets/brand/marketapro-wordmark-dark.svg" width="155" height="23" alt="MarketAPro"></a>
+      <nav class="site-links" aria-label="Hauptnavigation"><a href="/tools/">Tools</a><a href="/seo/">SEO-Leistungen</a></nav>
+      <nav class="locales" aria-label="Sprache"><a href="/tools/seo-analyzer/" lang="ar" hreflang="ar">العربية</a><a href="/tools/seo-analyzer/en/" lang="en" hreflang="en">English</a><a href="/tools/seo-analyzer/de/" lang="de" hreflang="de" aria-current="page">Deutsch</a></nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="container hero-layout">
+        <div class="introduction">
+          <p class="product"><span class="signal" aria-hidden="true"></span>Kostenloser SEO-Check</p>
+          <h1 id="page-title">Was bremst Ihre <em>Website?</em></h1>
+          <p class="intro">Prüfen Sie Sichtbarkeitssignale, Inhalte und Leistung Ihrer Website. Aus den Messwerten entsteht ein priorisierter Maßnahmenplan.</p>
+        </div>
+        <form id="audit-form" class="audit-form" aria-labelledby="audit-title">
+          <h2 id="audit-title">Website-Analyse</h2>
+          <label for="address">Website-URL</label>
+          <div class="submit-row">
+            <input id="address" name="address" type="text" inputmode="url" autocomplete="url" dir="ltr" maxlength="1500" required placeholder="https://marketapro.com/" aria-describedby="address-hint">
+            <button type="submit" id="submit">SEO-Check starten</button>
+          </div>
+          <p id="address-hint" class="form-hint">Aktuell verfügbar für marketapro.com und vivamediacreative.com. Verwenden Sie eine öffentliche URL ohne Abfrageparameter.</p>
+          <details class="settings">
+            <summary>Sucheinstellungen</summary>
+            <div class="setting-fields">
+              <fieldset><legend>Website-Analyse</legend><div class="mode-options">
+                <label><input type="radio" name="mode" value="single" checked> Einzelseite</label>
+                <label><input type="radio" name="mode" value="crawl"> Website-Crawl</label>
+              </div></fieldset>
+              <div id="crawl-controls" class="setting-grid" hidden>
+                <label>Seitenlimit <select id="page-limit" name="pageLimit"><option>3</option><option selected>6</option><option>9</option><option>12</option></select></label>
+                <label>Crawl-Tiefe <select id="depth-limit" name="depth"><option selected>1</option><option>2</option><option>3</option></select></label>
+              </div>
+              <label>Ziel-Keywords <input id="keywords" name="keywords" type="text" maxlength="409" placeholder="Bis zu 5 Phrasen, durch Kommas getrennt" aria-label="Ziel-Keywords" aria-describedby="keyword-hint"><small id="keyword-hint">Bis zu 5 Phrasen, durch Kommas getrennt</small></label>
+              <label>Vergleichs-URLs <textarea id="competitors" name="competitors" dir="ltr" rows="3" maxlength="4510" aria-describedby="compare-hint"></textarea><small id="compare-hint">Vergleichen Sie bis zu 3 unterstützte Seiten. Eine URL je Zeile.</small></label>
+            </div>
+          </details>
+          <div id="request-error" class="request-error" role="alert" hidden></div>
+        </form>
+      </div>
+    </section>
+    <section class="container workspace" aria-labelledby="report-title">
+      <div class="report-heading"><h2 id="report-title" tabindex="-1">Prüfbericht</h2><div id="exports" class="exports" hidden>
+        <button type="button" data-export="pdf">Drucken / PDF</button><button type="button" data-export="csv">CSV</button><button type="button" data-export="json">JSON</button>
+      </div></div>
+      <div class="placeholder" id="report-empty">
+        <div class="empty-icon" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>Hier erscheint Ihr Bericht</h3>
+        <p>Geben Sie eine URL ein, um Bereichswerte, Messdaten und priorisierte Maßnahmen zu sehen.</p>
+      </div>
+      <div id="scan-progress" class="placeholder progress-box" hidden>
+        <div class="progress-inner"><div class="progress-heading"><h3>Öffentliche Seiten werden geprüft</h3><span id="progress-count" dir="ltr"></span></div>
+        <progress id="progress-bar" aria-label="Öffentliche Seiten werden geprüft" value="0" max="1"></progress>
+        <p id="progress-url" dir="ltr"></p><button class="secondary" id="cancel" type="button">Prüfung abbrechen</button></div>
+      </div>
+      <p class="visually-hidden" id="announcement" role="status" aria-live="polite"></p>
+      <div id="results" hidden></div>
+    </section>
+    <section id="methodology" class="container explanation" aria-labelledby="how-title">
+      <div class="explanation-intro"><h2 id="how-title">So funktioniert der Check</h2><p>Der SEO-Checker ruft öffentliches HTML ab, folgt erlaubten Weiterleitungen und beachtet die robots.txt beim Crawlen. Jede durchgeführte Prüfung enthält einen Nachweis und einen konkreten nächsten Schritt.</p></div>
+      <div class="explainer-grid">
+        <article><h3>Sichtbarkeit in der Suche</h3><p>Prüfen Sie Crawling-Anweisungen, Canonicals, Titel und Sprachvarianten. Die Signale zeigen Voraussetzungen für Sichtbarkeit. Die tatsächliche Indexierung bestimmt die Suchmaschine.</p></article>
+        <article><h3>Leistungsmessung</h3><p>Die Zeiten stammen vom Audit-Worker. Die Größe entspricht den geprüften HTML-Bytes. Ressourcenhinweise beruhen auf dem Quelltext. Core Web Vitals und Lighthouse erfordern eigene Browser- oder Felddaten.</p></article>
+        <article><h3>Bewertungsmethode</h3><p>Jede durchgeführte Prüfung hat ein festes Gewicht. Kritisch ergibt 0 %, hoch 25 %, mittel 55 %, niedrig 80 % und bestanden 100 %. Der Bereichswert ist das Verhältnis der erzielten gewichteten Punkte zur möglichen Punktzahl. Der Gesamtwert mittelt die gemessenen Bereiche gleich. Nicht geprüfte Kriterien und Hinweise mit Gewicht null bleiben unberücksichtigt.</p></article>
+      </div>
+      <aside class="service"><div><h2>Professionelle Hilfe für Ihre SEO-Probleme erhalten.</h2><p>Arbeiten Sie mit dem Team an technischer SEO, Content-Strategie und Website-Verbesserungen.</p></div><a href="/seo/">SEO-Leistungen</a></aside>
+    </section>
+    <article id="print-report" hidden></article>
+  </main>
+  <footer class="container footer"><a href="/">MarketAPro</a><a href="/tools/">Tools</a><a href="/seo/">SEO-Leistungen</a></footer>
+</body>
+</html>

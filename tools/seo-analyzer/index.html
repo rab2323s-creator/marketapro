@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ruuF4yeHmAKKs7aap2TDdpnvI3O3S0TqjdVxFQN/xNw='; style-src 'self'; img-src 'self'; connect-src 'self' https://marketapro-seo-api.rab2323s.workers.dev; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>محلل SEO مجاني | MarketAPro</title>
+  <meta name="description" content="افحص السيو مجانًا. تحقق من الزحف والفهرسة والوسوم والعناوين وأداء الخادم، مع أدلة وتقرير قابل للتصدير.">
+  <link rel="canonical" href="https://marketapro.com/tools/seo-analyzer/">
+  <link rel="alternate" hreflang="ar" href="https://marketapro.com/tools/seo-analyzer/">
+  <link rel="alternate" hreflang="en" href="https://marketapro.com/tools/seo-analyzer/en/">
+  <link rel="alternate" hreflang="de" href="https://marketapro.com/tools/seo-analyzer/de/">
+  <link rel="alternate" hreflang="x-default" href="https://marketapro.com/tools/seo-analyzer/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="محلل SEO مجاني | MarketAPro">
+  <meta property="og:description" content="افحص السيو مجانًا. تحقق من الزحف والفهرسة والوسوم والعناوين وأداء الخادم، مع أدلة وتقرير قابل للتصدير.">
+  <meta property="og:url" content="https://marketapro.com/tools/seo-analyzer/">
+  <meta property="og:image" content="https://marketapro.com/assets/og-home.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tools/seo-analyzer/audit.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"محلل SEO مجاني","url":"https://marketapro.com/tools/seo-analyzer/","description":"افحص السيو مجانًا. تحقق من الزحف والفهرسة والوسوم والعناوين وأداء الخادم، مع أدلة وتقرير قابل للتصدير.","inLanguage":"ar","applicationCategory":"BusinessApplication","operatingSystem":"Any","publisher":{"@type":"Organization","name":"MarketAPro","url":"https://marketapro.com/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
+  <script type="module" src="/tools/seo-analyzer/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#audit-form">انتقل إلى الفحص</a>
+  <header class="top">
+    <div class="container top-bar">
+      <a class="brand" href="/" aria-label="MarketAPro"><img src="/assets/brand/marketapro-wordmark-dark.svg" width="155" height="23" alt="MarketAPro"></a>
+      <nav class="site-links" aria-label="التنقل الرئيسي"><a href="/tools/">الأدوات</a><a href="/seo/">خدمات SEO</a></nav>
+      <nav class="locales" aria-label="اللغة"><a href="/tools/seo-analyzer/" lang="ar" hreflang="ar" aria-current="page">العربية</a><a href="/tools/seo-analyzer/en/" lang="en" hreflang="en">English</a><a href="/tools/seo-analyzer/de/" lang="de" hreflang="de">Deutsch</a></nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="container hero-layout">
+        <div class="introduction">
+          <p class="product"><span class="signal" aria-hidden="true"></span>محلل SEO مجاني</p>
+          <h1 id="page-title">اكتشف ما يعيق <em>موقعك في البحث.</em></h1>
+          <p class="intro">افحص جاهزية موقعك للبحث والمحتوى والأداء. احصل على خطة إصلاح مرتبة بالأولوية بناءً على القياسات الفعلية.</p>
+        </div>
+        <form id="audit-form" class="audit-form" aria-labelledby="audit-title">
+          <h2 id="audit-title">تدقيق الموقع</h2>
+          <label for="address">رابط الموقع</label>
+          <div class="submit-row">
+            <input id="address" name="address" type="text" inputmode="url" autocomplete="url" dir="ltr" maxlength="1500" required placeholder="https://marketapro.com/" aria-describedby="address-hint">
+            <button type="submit" id="submit">ابدأ فحص SEO</button>
+          </div>
+          <p id="address-hint" class="form-hint">يدعم الإصدار الحالي marketapro.com وvivamediacreative.com. استخدم رابط صفحة عامة دون معاملات استعلام.</p>
+          <details class="settings">
+            <summary>إعدادات الفحص</summary>
+            <div class="setting-fields">
+              <fieldset><legend>تدقيق الموقع</legend><div class="mode-options">
+                <label><input type="radio" name="mode" value="single" checked> صفحة واحدة</label>
+                <label><input type="radio" name="mode" value="crawl"> زحف الموقع</label>
+              </div></fieldset>
+              <div id="crawl-controls" class="setting-grid" hidden>
+                <label>الحد الأقصى للصفحات <select id="page-limit" name="pageLimit"><option>3</option><option selected>6</option><option>9</option><option>12</option></select></label>
+                <label>عمق الزحف <select id="depth-limit" name="depth"><option selected>1</option><option>2</option><option>3</option></select></label>
+              </div>
+              <label>الكلمات المستهدفة <input id="keywords" name="keywords" type="text" maxlength="409" placeholder="حتى 5 عبارات مفصولة بفواصل" aria-label="الكلمات المستهدفة" aria-describedby="keyword-hint"><small id="keyword-hint">حتى 5 عبارات مفصولة بفواصل</small></label>
+              <label>روابط المقارنة <textarea id="competitors" name="competitors" dir="ltr" rows="3" maxlength="4510" aria-describedby="compare-hint"></textarea><small id="compare-hint">قارن حتى 3 صفحات مدعومة. أدخل رابطًا واحدًا في كل سطر.</small></label>
+            </div>
+          </details>
+          <div id="request-error" class="request-error" role="alert" hidden></div>
+        </form>
+      </div>
+    </section>
+    <section class="container workspace" aria-labelledby="report-title">
+      <div class="report-heading"><h2 id="report-title" tabindex="-1">تقرير التدقيق</h2><div id="exports" class="exports" hidden>
+        <button type="button" data-export="pdf">طباعة / PDF</button><button type="button" data-export="csv">CSV</button><button type="button" data-export="json">JSON</button>
+      </div></div>
+      <div class="placeholder" id="report-empty">
+        <div class="empty-icon" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>سيظهر تقريرك هنا</h3>
+        <p>أدخل رابط الموقع للاطلاع على درجات الفئات وقياسات الصفحات والإصلاحات بالأولوية.</p>
+      </div>
+      <div id="scan-progress" class="placeholder progress-box" hidden>
+        <div class="progress-inner"><div class="progress-heading"><h3>جارٍ قياس الصفحات العامة</h3><span id="progress-count" dir="ltr"></span></div>
+        <progress id="progress-bar" aria-label="جارٍ قياس الصفحات العامة" value="0" max="1"></progress>
+        <p id="progress-url" dir="ltr"></p><button class="secondary" id="cancel" type="button">إلغاء الفحص</button></div>
+      </div>
+      <p class="visually-hidden" id="announcement" role="status" aria-live="polite"></p>
+      <div id="results" hidden></div>
+    </section>
+    <section id="methodology" class="container explanation" aria-labelledby="how-title">
+      <div class="explanation-intro"><h2 id="how-title">كيف يعمل التدقيق</h2><p>تجلب الأداة HTML العام وتتبع عمليات إعادة التوجيه المسموح بها وتراعي robots.txt قبل زيارة الصفحات المرتبطة. يتضمن كل فحص مكتمل دليلًا مباشرًا وخطوة عملية.</p></div>
+      <div class="explainer-grid">
+        <article><h3>جاهزية البحث</h3><p>راجع توجيهات الزحف والروابط الأساسية والعناوين والبدائل اللغوية. تصف هذه الإشارات جاهزية البحث، وتحدد محركات البحث الفهرسة الفعلية.</p></article>
+        <article><h3>قياسات الأداء</h3><p>يُقاس الزمن من خادم التدقيق. يمثل الحجم بايتات HTML التي فُحصت. تستند مؤشرات الموارد إلى الشيفرة. تتطلب Core Web Vitals وLighthouse بيانات متصفح أو بيانات ميدانية منفصلة.</p></article>
+        <article><h3>منهجية التقييم</h3><p>لكل فحص منفّذ وزن محدد. الدرجة هي 0٪ للحرج و25٪ للعالي و55٪ للمتوسط و80٪ للمنخفض و100٪ للفحص المجتاز. تعكس درجة الفئة مجموع النقاط الموزونة المكتسبة مقسومًا على النقاط المتاحة. الدرجة العامة متوسط الفئات المقاسة. لا تؤثر الفحوصات غير المتاحة أو الملاحظات ذات الوزن صفر في الدرجة.</p></article>
+      </div>
+      <aside class="service"><div><h2>احصل على مساعدة احترافية لإصلاح مشكلات SEO.</h2><p>اعمل مع الفريق على السيو التقني واستراتيجية المحتوى وتحسين الموقع.</p></div><a href="/seo/">خدمات SEO</a></aside>
+    </section>
+    <article id="print-report" hidden></article>
+  </main>
+  <footer class="container footer"><a href="/">MarketAPro</a><a href="/tools/">الأدوات</a><a href="/seo/">خدمات SEO</a></footer>
+</body>
+</html>

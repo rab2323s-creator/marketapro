@@ -1,0 +1,18 @@
+{
+  "name": "marketapro-seo-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run check && node --test",
+    "dev": "wrangler dev",
+    "check": "wrangler deploy --dry-run --outdir ../.worker-build"
+  },
+  "dependencies": {
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261201.0-beta",
+    "wrangler": "4.171.0"
+  }
+}

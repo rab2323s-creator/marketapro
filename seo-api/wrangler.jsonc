@@ -2,5 +2,13 @@
   "name": "marketapro-seo-api",
   "main": "src/index.js",
   "compatibility_date": "2026-12-06",
-  "workers_dev": true
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {"enabled": true, "head_sampling_rate": 0.1},
+  "ratelimits": [
+    {"name": "CLIENT_LIMIT", "namespace_id": "645101", "simple": {"limit": 24, "period": 60}},
+    {"name": "SITE_LIMIT", "namespace_id": "645102", "simple": {"limit": 60, "period": 60}},
+    {"name": "EDGE_LIMIT", "namespace_id": "645103", "simple": {"limit": 120, "period": 60}}
+  ]
 }
