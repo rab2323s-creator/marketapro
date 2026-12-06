@@ -1,5 +1,9 @@
 # MarketAPro SEO Analyzer
 
+## Temporary maintenance release
+
+Public auditing is paused. `wrangler.jsonc` sets `AUDIT_PAUSED=true`; the landing-page generator sets `AUDIT_MAINTENANCE=true` and emits non-indexable maintenance pages without the audit application. The three analyzer URLs are removed from the sitemap and promotional links. All implementation files remain in place. To relaunch, first validate secure public auditing, then remove the pause variable (including any dashboard override), set `AUDIT_MAINTENANCE=false`, regenerate the three pages, restore the sitemap entries and promotional links from revision `5775dbcd28cff19299de103b7f841be21de8a3dc`, and verify live health, scans and indexing directives. Do not remove the Durable Object migration.
+
 The Arabic landing page is `https://marketapro.com/tools/seo-analyzer/`. English and German are at `en/` and `de/` under that route. GitHub Pages serves the three landing pages and Cloudflare Worker `marketapro-seo-api` provides the API.
 
 ## Verify the release

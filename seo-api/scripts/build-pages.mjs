@@ -7,6 +7,23 @@ const endpoint = 'https://marketapro-seo-api.rab2323s.workers.dev';
 const assets = '/tools/seo-analyzer/';
 const escape = input => input.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 const absolute = route => `${domain}${route}`;
+// Temporary maintenance release; set false only after public auditing passes verification.
+const AUDIT_MAINTENANCE = true;
+function maintenancePage(html, lang) {
+  const copy = {
+    ar: {title: 'أداة تحليل SEO متوقفة مؤقتًا', message: 'نعمل على تطوير الأداة وإتاحة فحص المواقع بأمان. خدمة الفحص غير متاحة حاليًا.', back: 'استكشف أدوات MarketAPro', service: 'خدمات SEO'},
+    en: {title: 'SEO analyzer temporarily unavailable', message: 'We are upgrading the analyzer to support secure website audits. Scanning is temporarily paused.', back: 'Explore MarketAPro tools', service: 'SEO services'},
+    de: {title: 'SEO-Analyse vorübergehend nicht verfügbar', message: 'Wir verbessern das Tool für sichere Website-Analysen. Die Analysefunktion ist derzeit pausiert.', back: 'MarketAPro-Tools entdecken', service: 'SEO-Dienstleistungen'}
+  }[lang];
+  return html
+    .replace(/<title>[^<]*<\/title>/, '<title>' + copy.title + ' | MarketAPro</title>')
+    .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + copy.message + '">\n  <meta name="robots" content="noindex,follow">')
+    .replace(/<meta (?:property="og:(?:title|description)"|name="twitter:(?:title|description)") content="[^"]*">/g, tag => tag.replace(/content="[^"]*"/, 'content="' + (tag.includes('description') ? copy.message : copy.title) + '"'))
+    .replace(/^[ \t]*<script[^>]*>[\s\S]*?<\/script>\r?\n/gm, '')
+    .replace('href="#audit-form"', 'href="#maintenance-title"')
+    .replace(/<main>[\s\S]*?<\/main>/, '<main>\n    <section class="container workspace" aria-labelledby="maintenance-title">\n      <div class="placeholder"><h1 id="maintenance-title">' + copy.title + '</h1><p>' + copy.message + '</p><p><a href="/tools/">' + copy.back + '</a> · <a href="/seo/">' + copy.service + '</a></p></div>\n    </section>\n  </main>');
+}
+
 const alternates = Object.entries(routes).map(([lang, route]) => `<link rel="alternate" hreflang="${lang}" href="${absolute(route)}">`).join('\n  ');
 
 for (const [lang, route] of Object.entries(routes)) {
@@ -23,7 +40,7 @@ for (const [lang, route] of Object.entries(routes)) {
     ]}]});
   const hash = createHash('sha256').update(schema).digest('base64');
   const csp = `default-src 'none'; script-src 'self' 'sha256-${hash}'; style-src 'self'; img-src 'self'; connect-src 'self' ${endpoint}; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`;
-  const output = `<!doctype html>
+  let output = `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
 <head>
   <meta charset="utf-8">
@@ -137,6 +154,7 @@ for (const [lang, route] of Object.entries(routes)) {
 </body>
 </html>
 `;
+  if (AUDIT_MAINTENANCE) output = maintenancePage(output, lang);
   const filename = new URL(`../..${route}index.html`, import.meta.url);
   if (process.argv.includes('--check')) {
     if (await readFile(filename, 'utf8') !== output) throw new Error(`Generated landing page differs: ${route}`);
