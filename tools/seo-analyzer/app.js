@@ -1,4 +1,4 @@
-import {strings} from './copy.js';
+import {strings} from './copy.js?v=1.0.1';
 import {ApiError, CATEGORIES, SEVERITIES, MAX_COMPETITORS, MAX_PAGES, cleanUrl, csvCell, scan, sortFindings} from './engine.js';
 
 const locale = document.documentElement.lang;
@@ -177,11 +177,14 @@ function overview(data, filterIssues) {
   }
   const actions = block('section', [node('h3', t('action')), issues.length ? block('div', issues.slice(0, 5).map(item => issueDetail(item)), 'issue-list') : node('p', t('noIssues'))], 'panel action-panel');
   if (issues.length > 5) actions.append(button(t('issues'), () => filterIssues('all', 'open'), 'secondary'));
-  const stats = definitions([[t('sitemapDiscovered'), number(data.coverage.sitemapDiscovered)], [t('omitted'), number(data.coverage.remainingLinkedUrls)],
-    [t('pageLimit'), number(data.coverage.pageLimit)], [t('depth'), number(data.coverage.depthLimit)],
-    [t('usage'), [data.usage.apiRequests, data.usage.targetRequests, data.usage.dnsRequests, data.usage.inspectedBytes].map(number).join(' · ')] ]);
-  const coverage = block('details', [node('summary', t('coverage')), stats], 'panel coverage-panel');
+  const coverage = block('details', [node('summary', t('coverage')), definitions(coverageStats(data))], 'panel coverage-panel');
   return [block('div', [mainScore, chart], 'overview-grid'), actions, coverage];
+}
+
+function coverageStats(data) {
+  return [[t('sitemapDiscovered'), number(data.coverage.sitemapDiscovered)], [t('omitted'), number(data.coverage.remainingLinkedUrls)],
+    [t('pageLimit'), number(data.coverage.pageLimit)], [t('depth'), number(data.coverage.depthLimit)],
+    ...['apiRequests', 'targetRequests', 'dnsRequests', 'inspectedBytes'].map(key => [t(key), number(data.usage[key])])];
 }
 
 function filterField(label, options) {
@@ -353,17 +356,28 @@ function exportCsv(data) {
   save('\ufeff' + [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n'), 'text/csv', 'csv');
 }
 
+function printableFindings(findings) {
+  const counts = Object.fromEntries(SEVERITIES.map(severity => [severity, 0]));
+  for (const {severity} of findings) counts[severity]++;
+  const priorities = sortFindings(findings.filter(item => SEVERITIES.indexOf(item.severity) < 4));
+  return [definitions(SEVERITIES.map(severity => [t(severity), number(counts[severity])])),
+    ...(priorities.length ? priorities.map(item => issueDetail(item, true)) : [node('p', t('noIssues'))])];
+}
+
 function populatePrint(data) {
-  const findings = data.findings;
-  get('print-report').replaceChildren(node('h1', `${t('dashboard')} · MarketAPro`), node('bdi', data.url),
-    node('p', `${t('scannedAt')} ${localDate(data.measuredAt)}`),
-    node('p', `${t('score')} ${number(data.scores.overall)} / 100`),
+  const score = data.scores.overall === null ? '—' : `${number(data.scores.overall)} / 100`;
+  const container = get('print-report');
+  container.replaceChildren(node('h1', `${t('dashboard')} · MarketAPro`), node('bdi', data.url),
+    node('p', `${t('scannedAt')} ${localDate(data.measuredAt)}`), node('p', `${t('score')} ${score}`),
     definitions(CATEGORIES.map(key => [t(key), number(data.scores.categories[key].score)])),
     node('h2', t('methodology')), node('p', t('methodText')),
-    node('h2', t('action')), ...findings.map(item => issueDetail(item, true)),
+    node('h2', t('coverage')), definitions(coverageStats(data)),
+    node('h2', t('action')), ...printableFindings(data.findings),
     node('h2', t('pages')), ...data.pages.map(page => block('div', [node('bdi', page.url), definitions(pageMetrics(page))], 'panel')));
-  if (data.comparison.length) get('print-report').append(node('h2', t('comparisons')), comparisonTable(data),
-    ...data.comparison.flatMap(entry => (entry.findings || []).map(item => issueDetail(item, true))));
+  if (data.comparison.length) {
+    container.append(node('h2', t('comparisons')), comparisonTable(data),
+      ...printableFindings(data.comparison.flatMap(entry => entry.findings || [])));
+  }
 }
 
 get('exports').addEventListener('click', event => {

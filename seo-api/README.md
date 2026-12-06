@@ -39,7 +39,9 @@ The public release allows the apex and `www` hostnames of MarketAPro and Viva Me
 
 The analyzer inspects up to 192 KiB of HTML or XML per document and 256 KiB for robots. It discovers up to 160 sitemap URLs and inspects the first supported child file when given a sitemap index. It records up to 100 unique same-site links per page. A scan labels a potential orphan only when its sitemap and link graph both meet the completeness checks. Robots directives use product-token or wildcard groups, longest matching rule, and allow-on-tie behavior. Missing robots at `404` or `410` permits crawling. Unreadable or truncated policies stop it.
 
-Page timings measure the Worker’s requests, including any effects of Worker location and cache. `headersMs` measures the time to final response headers. `elapsedMs` includes redirects, crawl checks and download time. `htmlBytes` is the number of decoded HTML bytes inspected. `declaredLength` comes from the response header and may reflect a different encoding. Resource and accessibility flags come from markup. The score covers those checks only. The tool has no PageSpeed Insights integration, Lighthouse runner, field Core Web Vitals, search volumes, ranking data or backlink database.
+PDF reports include the severity summary and actionable findings. CSV and JSON include every finding.
+
+Page timings measure the Worker’s requests, including any effects of Worker location and cache. `headersMs` measures the time to final response headers. `elapsedMs` includes redirect handling, checks during the fetch and download time. `htmlBytes` is the number of decoded HTML bytes inspected. `declaredLength` comes from the response header and may reflect a different encoding. Resource and accessibility flags come from markup. The score covers those checks only. The tool has no PageSpeed Insights integration, Lighthouse runner, field Core Web Vitals, search volumes, ranking data or backlink database.
 
 ### Score calculation
 
@@ -61,4 +63,4 @@ Weight comes from individual findings. HTTP, indexability and titles carry weigh
 
 The existing Workers Builds configuration deploys `marketapro-seo-api` from `main`, with `seo-api` as the root directory and `npx wrangler deploy` as the deployment command. GitHub Pages publishes the frontend from the same branch. Run validation before changing `main`, then check the Worker’s `/health` version, production CORS, both supported sites and all three landing pages. GitHub Pages and the Worker update independently.
 
-Revert the release commit on `main` to roll back both surfaces. The pre-release revision was `79580cfe743143f549ef0aad5e5c8b858763028d`. To stop outbound auditing immediately, an authorized Cloudflare operator can roll the Worker back to that bootstrap deployment before the revert propagates. Verify the health response has `analysisAvailable: false` and check that the existing website still responds.
+Revert the report refinement and analyzer release commits in reverse order on `main` to roll back both surfaces. The pre-release revision was `79580cfe743143f549ef0aad5e5c8b858763028d`. To stop outbound auditing immediately, an authorized Cloudflare operator can roll the Worker back to that bootstrap deployment before the revert propagates. Verify the health response has `analysisAvailable: false` and check that the existing website still responds.

@@ -39,7 +39,7 @@ for (const [lang, route] of Object.entries(routes)) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${assets}audit.css">
   <script type="application/ld+json">${schema}</script>
-  <script type="module" src="${assets}app.js"></script>
+  <script type="module" src="${assets}app.js?v=1.0.1"></script>
 </head>
 <body>
   <a class="skip" href="#audit-form">${s('skip')}</a>
