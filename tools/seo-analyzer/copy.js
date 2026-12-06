@@ -13,6 +13,7 @@ const text = {
   audit: ["Website audit", "تدقيق الموقع", "Website-Analyse"],
   address: ["Website URL", "رابط الموقع", "Website-URL"],
   addressHint: ["Current coverage includes marketapro.com and vivamediacreative.com. Use a public page URL without query parameters.", "يدعم الإصدار الحالي marketapro.com وvivamediacreative.com. استخدم رابط صفحة عامة دون معاملات استعلام.", "Aktuell verfügbar für marketapro.com und vivamediacreative.com. Verwenden Sie eine öffentliche URL ohne Abfrageparameter."],
+  needsScript: ["Enable JavaScript to run the audit and export reports.", "فعّل JavaScript لتشغيل التدقيق وتصدير التقارير.", "Aktivieren Sie JavaScript, um die Prüfung zu starten und Berichte zu exportieren."],
   start: ["Run SEO audit", "ابدأ فحص SEO", "SEO-Check starten"],
   options: ["Scan settings", "إعدادات الفحص", "Sucheinstellungen"],
   quick: ["Single page", "صفحة واحدة", "Einzelseite"],

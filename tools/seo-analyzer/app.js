@@ -1,4 +1,4 @@
-import {strings} from './copy.js?v=1.0.1';
+import {strings} from './copy.js?v=1.0.2';
 import {ApiError, CATEGORIES, SEVERITIES, MAX_COMPETITORS, MAX_PAGES, cleanUrl, csvCell, scan, sortFindings} from './engine.js';
 
 const locale = document.documentElement.lang;
@@ -392,3 +392,4 @@ get('exports').addEventListener('click', event => {
   }
 });
 window.addEventListener('beforeprint', () => { if (report) populatePrint(report); });
+get('submit').disabled = false;

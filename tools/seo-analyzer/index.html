@@ -21,7 +21,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tools/seo-analyzer/audit.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"محلل SEO مجاني","url":"https://marketapro.com/tools/seo-analyzer/","description":"افحص السيو مجانًا. تحقق من الزحف والفهرسة والوسوم والعناوين وأداء الخادم، مع أدلة وتقرير قابل للتصدير.","inLanguage":"ar","applicationCategory":"BusinessApplication","operatingSystem":"Any","publisher":{"@type":"Organization","name":"MarketAPro","url":"https://marketapro.com/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
-  <script type="module" src="/tools/seo-analyzer/app.js?v=1.0.1"></script>
+  <script type="module" src="/tools/seo-analyzer/app.js?v=1.0.2"></script>
 </head>
 <body>
   <a class="skip" href="#audit-form">انتقل إلى الفحص</a>
@@ -45,9 +45,10 @@
           <label for="address">رابط الموقع</label>
           <div class="submit-row">
             <input id="address" name="address" type="text" inputmode="url" autocomplete="url" dir="ltr" maxlength="1500" required placeholder="https://marketapro.com/" aria-describedby="address-hint">
-            <button type="submit" id="submit">ابدأ فحص SEO</button>
+            <button type="submit" id="submit" disabled>ابدأ فحص SEO</button>
           </div>
           <p id="address-hint" class="form-hint">يدعم الإصدار الحالي marketapro.com وvivamediacreative.com. استخدم رابط صفحة عامة دون معاملات استعلام.</p>
+          <noscript><p class="request-error">فعّل JavaScript لتشغيل التدقيق وتصدير التقارير.</p></noscript>
           <details class="settings">
             <summary>إعدادات الفحص</summary>
             <div class="setting-fields">

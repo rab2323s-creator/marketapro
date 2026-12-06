@@ -21,7 +21,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tools/seo-analyzer/audit.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kostenloser SEO-Check","url":"https://marketapro.com/tools/seo-analyzer/de/","description":"Kostenlose SEO-Analyse für Crawlbarkeit, Metadaten, Überschriften und Serverleistung mit Nachweisen und Export.","inLanguage":"de","applicationCategory":"BusinessApplication","operatingSystem":"Any","publisher":{"@type":"Organization","name":"MarketAPro","url":"https://marketapro.com/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
-  <script type="module" src="/tools/seo-analyzer/app.js?v=1.0.1"></script>
+  <script type="module" src="/tools/seo-analyzer/app.js?v=1.0.2"></script>
 </head>
 <body>
   <a class="skip" href="#audit-form">Zur Prüfung springen</a>
@@ -45,9 +45,10 @@
           <label for="address">Website-URL</label>
           <div class="submit-row">
             <input id="address" name="address" type="text" inputmode="url" autocomplete="url" dir="ltr" maxlength="1500" required placeholder="https://marketapro.com/" aria-describedby="address-hint">
-            <button type="submit" id="submit">SEO-Check starten</button>
+            <button type="submit" id="submit" disabled>SEO-Check starten</button>
           </div>
           <p id="address-hint" class="form-hint">Aktuell verfügbar für marketapro.com und vivamediacreative.com. Verwenden Sie eine öffentliche URL ohne Abfrageparameter.</p>
+          <noscript><p class="request-error">Aktivieren Sie JavaScript, um die Prüfung zu starten und Berichte zu exportieren.</p></noscript>
           <details class="settings">
             <summary>Sucheinstellungen</summary>
             <div class="setting-fields">

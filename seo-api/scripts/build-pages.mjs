@@ -39,7 +39,7 @@ for (const [lang, route] of Object.entries(routes)) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="${assets}audit.css">
   <script type="application/ld+json">${schema}</script>
-  <script type="module" src="${assets}app.js?v=1.0.1"></script>
+  <script type="module" src="${assets}app.js?v=1.0.2"></script>
 </head>
 <body>
   <a class="skip" href="#audit-form">${s('skip')}</a>
@@ -63,9 +63,10 @@ for (const [lang, route] of Object.entries(routes)) {
           <label for="address">${s('address')}</label>
           <div class="submit-row">
             <input id="address" name="address" type="text" inputmode="url" autocomplete="url" dir="ltr" maxlength="1500" required placeholder="https://marketapro.com/" aria-describedby="address-hint">
-            <button type="submit" id="submit">${s('start')}</button>
+            <button type="submit" id="submit" disabled>${s('start')}</button>
           </div>
           <p id="address-hint" class="form-hint">${s('addressHint')}</p>
+          <noscript><p class="request-error">${s('needsScript')}</p></noscript>
           <details class="settings">
             <summary>${s('options')}</summary>
             <div class="setting-fields">

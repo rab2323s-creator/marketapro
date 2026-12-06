@@ -21,7 +21,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tools/seo-analyzer/audit.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Free SEO Analyzer","url":"https://marketapro.com/tools/seo-analyzer/en/","description":"Run a free website SEO audit. Check crawlability, metadata, headings and server performance with evidence and exportable reports.","inLanguage":"en","applicationCategory":"BusinessApplication","operatingSystem":"Any","publisher":{"@type":"Organization","name":"MarketAPro","url":"https://marketapro.com/"},"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"}}</script>
-  <script type="module" src="/tools/seo-analyzer/app.js?v=1.0.1"></script>
+  <script type="module" src="/tools/seo-analyzer/app.js?v=1.0.2"></script>
 </head>
 <body>
   <a class="skip" href="#audit-form">Skip to audit</a>
@@ -45,9 +45,10 @@
           <label for="address">Website URL</label>
           <div class="submit-row">
             <input id="address" name="address" type="text" inputmode="url" autocomplete="url" dir="ltr" maxlength="1500" required placeholder="https://marketapro.com/" aria-describedby="address-hint">
-            <button type="submit" id="submit">Run SEO audit</button>
+            <button type="submit" id="submit" disabled>Run SEO audit</button>
           </div>
           <p id="address-hint" class="form-hint">Current coverage includes marketapro.com and vivamediacreative.com. Use a public page URL without query parameters.</p>
+          <noscript><p class="request-error">Enable JavaScript to run the audit and export reports.</p></noscript>
           <details class="settings">
             <summary>Scan settings</summary>
             <div class="setting-fields">
