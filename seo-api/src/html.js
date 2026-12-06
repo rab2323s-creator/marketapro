@@ -1,4 +1,4 @@
-import {destination, LIMITS} from "./transport.js";
+import {LIMITS} from "./transport.js";
 
 const compact = value => String(value || "").replace(/\s+/gu, " ").trim();
 const attribute = (element, name) => element.getAttribute(name)?.slice(0, 1500);
@@ -39,13 +39,13 @@ export function languageTag(value) {
   } catch { return false; }
 }
 
-export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRewriter) {
+export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRewriter, validate) {
   const meta = {titles: [], descriptions: [], robots: [], canonicals: [], hreflang: [], viewport: [], openGraph: {}, twitter: {},
-    lang: "", base: ""};
+    lang: "", base: "", pagination: []};
   const content = {headings: [], headingCount: 0, words: 0, paragraphs: 0, fingerprint: null, placements: []};
   const images = {count: 0, missingAlt: 0, decorative: 0, missingDimensions: 0, lazy: 0, sourceSets: 0, samples: []};
   const resources = {stylesheets: 0, scripts: 0, blocking: 0, preloads: 0, iframes: 0, samples: []};
-  const structured = {jsonLd: 0, invalid: 0, unchecked: 0, typeNames: [], microdata: 0, rdfa: 0};
+  const structured = {jsonLd: 0, invalid: 0, unchecked: 0, typeNames: [], recognized: [], invalidType: 0, microdata: 0, rdfa: 0};
   const links = {internal: [], external: [], internalCount: 0, externalCount: 0, omitted: 0};
   const anchorLinks = [];
   const visible = [];
@@ -54,6 +54,7 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
   let visibleTruncated = false;
   let title = null;
   let heading = null;
+  let anchor = null;
   let schema = null;
   const actualPage = new URL(pageUrl);
   const acceptResource = (element, attributeName) => {
@@ -85,6 +86,9 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
       const rel = tokens(attribute(element, "rel"));
       const href = attribute(element, "href") || "";
       if (rel.includes("canonical")) stash(meta.canonicals, href, 12);
+      for (const relName of ["prev", "next"]) {
+        if (rel.includes(relName)) stash(meta.pagination, {rel: relName, href}, 12);
+      }
       const lang = attribute(element, "hreflang");
       if (rel.includes("alternate") && lang !== undefined) stash(meta.hreflang, {lang: compact(lang).toLowerCase(), href}, 45);
       if (rel.includes("stylesheet") && href) {
@@ -123,7 +127,9 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
               const items = Array.isArray(decoded) ? decoded : (Array.isArray(decoded["@graph"]) ? decoded["@graph"] : [decoded]);
               for (const item of items.slice(0, 20)) {
                 for (const type of [item?.["@type"]].flat().slice(0, 6)) {
-                  if (typeof type === "string" && type && !structured.typeNames.includes(type)) stash(structured.typeNames, type.slice(0, 100));
+                  if (type === undefined) continue;
+                  if (typeof type !== "string" || !/^(?:https?:\/\/[^\s]+|[a-z][\w:-]*)$/i.test(type)) structured.invalidType++;
+                  else if (!structured.typeNames.includes(type)) stash(structured.typeNames, type.slice(0, 100));
                 }
               }
             } catch { structured.invalid++; }
@@ -149,13 +155,26 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
       if (!["width", "height"].every(name => /^\d+$/.test(attribute(element, name) || "") && Number(attribute(element, name)) > 0)) images.missingDimensions++;
       if ((attribute(element, "loading") || "").toLowerCase() === "lazy") images.lazy++;
       if (element.hasAttribute("srcset")) images.sourceSets++;
+      if (source) {
+        images.dimensions ||= [];
+        const width = Number(attribute(element, "width"));
+        const height = Number(attribute(element, "height"));
+        if (Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0) stash(images.dimensions, {source, width, height}, 8);
+      }
     }})
-    .on("a[href], area[href]", {element(element) {
-      const href = attribute(element, "href")?.trim();
-      if (!href || href.startsWith('#')) return;
-      if (anchorLinks.length >= 350) { links.omitted++; return; }
-      anchorLinks.push({href, nofollow: tokens(attribute(element, "rel")).some(token => ["nofollow", "ugc", "sponsored"].includes(token))});
-    }})
+    .on("a[href], area[href]", {
+      element(element) {
+        const href = attribute(element, "href")?.trim();
+        if (!href || href.startsWith('#')) return;
+        if (anchorLinks.length >= 350) { links.omitted++; return; }
+        const item = {href, text: "", nofollow: tokens(attribute(element, "rel")).some(token => ["nofollow", "ugc", "sponsored"].includes(token))};
+        anchorLinks.push(item);
+        if (element.tagName !== "a") return;
+        anchor = item;
+        element.onEndTag(() => { item.text = compact(item.text); anchor = null; });
+      },
+      text(chunk) { if (anchor && anchor.text.length < 110) anchor.text += chunk.text.slice(0, 110 - anchor.text.length); }
+    })
     .on("h1, h2, h3, h4, h5, h6", {
       element(element) {
         content.headingCount++;
@@ -195,8 +214,10 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
     if (same.has(url.hostname)) {
       links.internalCount++;
       try {
-        const local = destination(url.href, pageUrl);
+        const local = validate(url.href, pageUrl);
         if (local.href !== pageUrl && (internal.has(local.href) || internal.size < LIMITS.links)) {
+          links.anchorExamples ||= [];
+          if (link.text) stash(links.anchorExamples, {url: local.href, text: link.text}, 20);
           internal.set(local.href, (internal.get(local.href) ?? true) && link.nofollow);
         } else if (local.href !== pageUrl) links.omitted++;
       } catch { links.omitted++; }
@@ -208,7 +229,18 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
   links.internal = [...internal].map(([url, nofollow]) => ({url, nofollow}));
   links.external = [...external];
   const plain = normalizeText(visible.join(""));
-  content.words = [...plain.matchAll(wordPattern)].length;
+  const words = plain.match(wordPattern) || [];
+  content.words = words.length;
+  if (words.length >= 70 && !visibleTruncated) {
+    const shingles = new Set();
+    for (let i = 0; i + 2 < Math.min(words.length, 450); i++) {
+      let hash = 2166136261;
+      const phrase = words.slice(i, i + 3).join(" ");
+      for (let j = 0; j < phrase.length; j++) hash = Math.imul(hash ^ phrase.charCodeAt(j), 16777619);
+      shingles.add(hash >>> 0);
+    }
+    content.similaritySample = [...shingles].sort((a, b) => a - b).slice(0, 64);
+  }
   content.textSampled = visibleTruncated;
   content.fingerprint = content.words >= 20 && !visibleTruncated ? fingerprint(plain) : null;
   const keywordFields = {title: meta.titles[0] || "", description: meta.descriptions[0] || "",
@@ -221,6 +253,10 @@ export async function inspectHtml(data, pageUrl, keywords, HtmlRewriter = HTMLRe
   }
   const canonical = [...new Set(meta.canonicals.map(value => value && webUrl(value, base)?.href || null))];
   const alternates = meta.hreflang.map(({lang, href}) => ({lang, url: href && webUrl(href, base)?.href || null, valid: languageTag(lang)}));
+  meta.pagination = meta.pagination.map(({rel, href}) => ({rel, url: href && webUrl(href, base)?.href || null}));
+  const knownTypes = new Set(["WebPage", "WebSite", "WebApplication", "Organization", "LocalBusiness", "Product",
+    "Article", "BlogPosting", "NewsArticle", "BreadcrumbList", "FAQPage", "Offer", "Person", "Service", "Review"]);
+  structured.recognized = structured.typeNames.filter(type => knownTypes.has(type.replace(/^https?:\/\/schema\.org\//i, "")));
   delete meta.base;
   return {meta, canonical, alternates, content, images, resources, structured, links};
 }

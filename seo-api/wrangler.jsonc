@@ -6,6 +6,8 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": {"enabled": true, "head_sampling_rate": 0.1},
+  "durable_objects": {"bindings": [{"name": "AUDIT_BUDGET", "class_name": "AuditBudget"}]},
+  "migrations": [{"tag": "budget-v1", "new_sqlite_classes": ["AuditBudget"]}],
   "ratelimits": [
     {"name": "CLIENT_LIMIT", "namespace_id": "645101", "simple": {"limit": 24, "period": 60}},
     {"name": "SITE_LIMIT", "namespace_id": "645102", "simple": {"limit": 60, "period": 60}},

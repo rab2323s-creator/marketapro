@@ -1,7 +1,7 @@
 const text = {
-  title: ["Free SEO Analyzer", "محلل SEO مجاني", "Kostenloser SEO-Check"],
-  headline: ["Find what holds", "اكتشف ما يعيق", "Was bremst Ihre"],
-  accent: ["your site back.", "موقعك في البحث.", "Website?"],
+  title: ["Free SEO Analyzer and Website SEO Checker", "تحليل SEO للمواقع مجانًا | فحص سيو موقعك", "Kostenloser SEO-Check für Websites"],
+  headline: ["Free website SEO checker", "أداة تحليل SEO للمواقع مجانًا", "Kostenlose SEO-Analyse"],
+  accent: ["with actionable fixes", "لفحص سيو موقعك", "für Ihre Website"],
   product: ["SEO Analyzer", "محلل SEO", "SEO-Check"],
   intro: ["Audit your website’s search readiness, content and performance. Get a prioritized action plan based on what we measure.", "افحص جاهزية موقعك للبحث والمحتوى والأداء. احصل على خطة إصلاح مرتبة بالأولوية بناءً على القياسات الفعلية.", "Prüfen Sie Sichtbarkeitssignale, Inhalte und Leistung Ihrer Website. Aus den Messwerten entsteht ein priorisierter Maßnahmenplan."],
   meta: ["Run a free website SEO audit. Check crawlability, metadata, headings and server performance with evidence and exportable reports.", "افحص السيو مجانًا. تحقق من الزحف والفهرسة والوسوم والعناوين وأداء الخادم، مع أدلة وتقرير قابل للتصدير.", "Kostenlose SEO-Analyse für Crawlbarkeit, Metadaten, Überschriften und Serverleistung mit Nachweisen und Export."],
@@ -12,7 +12,54 @@ const text = {
   skip: ["Skip to audit", "انتقل إلى الفحص", "Zur Prüfung springen"],
   audit: ["Website audit", "تدقيق الموقع", "Website-Analyse"],
   address: ["Website URL", "رابط الموقع", "Website-URL"],
-  addressHint: ["Current coverage includes marketapro.com and vivamediacreative.com. Use a public page URL without query parameters.", "يدعم الإصدار الحالي marketapro.com وvivamediacreative.com. استخدم رابط صفحة عامة دون معاملات استعلام.", "Aktuell verfügbar für marketapro.com und vivamediacreative.com. Verwenden Sie eine öffentliche URL ohne Abfrageparameter."],
+  addressHint: ["Live coverage includes marketapro.com and vivamediacreative.com. Use a public HTTP or HTTPS URL.", "يدعم التدقيق حاليًا marketapro.com وvivamediacreative.com. استخدم رابط HTTP أو HTTPS عامًا.", "Derzeit prüfbar sind marketapro.com und vivamediacreative.com. Verwenden Sie eine öffentliche HTTP- oder HTTPS-URL."],
+  publicHint: ["Enter an eligible public HTTP or HTTPS URL. The crawler respects robots.txt and website limits.", "أدخل رابط HTTP أو HTTPS عامًا ومؤهلًا. يلتزم الزاحف بتوجيهات robots.txt وحدود الموقع.", "Geben Sie eine zulässige öffentliche HTTP- oder HTTPS-URL ein. Der Crawler beachtet robots.txt und die Limits der Website."],
+  breadcrumbs: ["Breadcrumbs", "مسار التنقل", "Brotkrumennavigation"],
+  waiting: ["Preparing audit", "جارٍ إعداد التدقيق", "Prüfung wird vorbereitet"],
+  discovering: ["Discovering robots.txt and sitemaps", "جارٍ اكتشاف robots.txt وخرائط الموقع", "Robots.txt und Sitemaps werden ermittelt"],
+  crawling: ["Crawling linked pages", "جارٍ زحف الصفحات المرتبطة", "Verlinkte Seiten werden gecrawlt"],
+  analyzing: ["Analyzing page", "جارٍ تحليل الصفحة", "Seite wird analysiert"],
+  comparing: ["Measuring comparison page", "جارٍ قياس صفحة المقارنة", "Vergleichsseite wird geprüft"],
+  failed: ["The audit could not measure a page.", "تعذّر قياس أي صفحة في هذا التدقيق.", "Die Prüfung konnte keine Seite messen."],
+  quota_exceeded: ["The audit reached a service quota.", "بلغ التدقيق حد استخدام الخدمة.", "Die Prüfung hat ein Dienstlimit erreicht."],
+  egress_quota: ["The site request budget is temporarily exhausted.", "استُنفدت مؤقتًا حصة طلبات الموقع.", "Das Anfragelimit für die Website ist vorübergehend erreicht."],
+  egress_unavailable: ["The public web connector is temporarily unavailable.", "موصل المواقع العامة غير متاح مؤقتًا.", "Der Zugang zum öffentlichen Web ist vorübergehend nicht verfügbar."],
+  query_unsupported: ["Use a plain URL or a single page or paged parameter between 1 and 100.", "استخدم رابطًا مباشرًا أو معامل page أو paged واحدًا بقيمة بين 1 و100.", "Verwenden Sie eine URL mit höchstens einem Parameter page oder paged zwischen 1 und 100."],
+  resume: ["Resume scan", "استئناف الفحص", "Prüfung fortsetzen"],
+  resumeHint: ["You can resume from this point after the service or website is available.", "يمكنك الاستئناف من هذه النقطة بعد إتاحة الخدمة أو الموقع.", "Sobald der Dienst oder die Website wieder erreichbar ist, können Sie hier fortsetzen."],
+  measurementCoverage: ["Measurement coverage", "تغطية القياس", "Messabdeckung"],
+  confidence: ["Confidence", "الثقة بالنتيجة", "Aussagekraft"],
+  limited: ["Limited", "محدودة", "Begrenzt"], moderate: ["Moderate", "متوسطة", "Mittel"],
+  high_confidence: ["High", "عالية", "Hoch"],
+  pageScore: ["Page audit score", "درجة تدقيق الصفحة", "Seitenwert"],
+  searchFindings: ["Search findings", "بحث في النتائج", "Befunde durchsuchen"],
+  copyFix: ["Copy fix", "نسخ الإصلاح", "Maßnahme kopieren"],
+  copied: ["Recommendation copied.", "نُسخت التوصية.", "Empfehlung kopiert."],
+  copyUnavailable: ["Select the recommendation text to copy it.", "حدّد نص التوصية لنسخه.", "Markieren Sie den Empfehlungstext zum Kopieren."],
+  difficulty: ["Estimated difficulty", "الصعوبة المقدّرة", "Geschätzter Aufwand"],
+  easyFix: ["Low", "منخفضة", "Gering"], carefulFix: ["Medium", "متوسطة", "Mittel"], advancedFix: ["High", "عالية", "Hoch"],
+  exampleFix: ["Technical example", "مثال تقني", "Technisches Beispiel"],
+  history: ["Saved reports on this device", "التقارير المحفوظة على هذا الجهاز", "Gespeicherte Berichte auf diesem Gerät"],
+  saveHistory: ["Save on this device", "حفظ على هذا الجهاز", "Auf diesem Gerät speichern"],
+  clearHistory: ["Clear saved reports", "حذف التقارير المحفوظة", "Gespeicherte Berichte löschen"],
+  savedHistory: ["Report saved on this device.", "حُفظ التقرير على هذا الجهاز.", "Bericht auf diesem Gerät gespeichert."],
+  clearedHistory: ["Saved reports cleared.", "حُذفت التقارير المحفوظة.", "Gespeicherte Berichte gelöscht."],
+  emptyHistory: ["Reports are saved here only when you choose to keep them.", "تظهر التقارير هنا عند اختيار حفظها.", "Berichte erscheinen hier, wenn Sie sie ausdrücklich speichern."],
+  historyUnavailable: ["Local report storage is unavailable or full.", "التخزين المحلي للتقارير غير متاح أو ممتلئ.", "Der lokale Berichtsspeicher ist voll oder nicht verfügbar."],
+  previousAudit: ["Compared with the previous saved audit", "مقارنة بالتدقيق السابق المحفوظ", "Vergleich mit der vorherigen gespeicherten Prüfung"],
+  limitations: ["Measurement limits", "حدود القياس", "Messgrenzen"],
+  affectedPages: ["Affected pages and evidence", "الصفحات المتأثرة والأدلة", "Betroffene Seiten und Nachweise"],
+  strength: ["Highest measured category", "أعلى فئة مقاسة", "Bester gemessener Bereich"],
+  opportunity: ["Lowest measured category", "أضعف فئة مقاسة", "Schwächster gemessener Bereich"],
+  faq: ["Website audit questions", "أسئلة شائعة عن فحص سيو المواقع", "Fragen zur Website-Analyse"],
+  faqScope: ["Which websites can I audit?", "ما المواقع التي يمكن فحصها؟", "Welche Websites kann ich prüfen?"],
+  faqScopeAnswer: ["The audit form shows current coverage. The crawler samples public URLs and follows the selected depth, page budget and robots.txt rules.", "يعرض نموذج الفحص نطاق التغطية الحالي. يأخذ الزاحف عينة من الروابط العامة ضمن العمق وعدد الصفحات المحددين وتوجيهات robots.txt.", "Das Formular zeigt den aktuellen Prüfumfang an. Der Crawler untersucht eine Stichprobe öffentlicher URLs innerhalb der gewählten Tiefe, des Seitenbudgets und der robots.txt-Regeln."],
+  faqScore: ["What does the audit score mean?", "ما معنى درجة فحص السيو؟", "Was bedeutet der SEO-Prüfwert?"],
+  faqScoreAnswer: ["The MarketAPro audit score combines checks with measured evidence. Use the coverage and confidence indicators when comparing it across runs. Google uses its own ranking systems.", "تجمع درجة MarketAPro نتائج الفحوصات المدعومة بأدلة. راجع مؤشري التغطية والثقة عند المقارنة بين الفحوصات. يستخدم Google أنظمته الخاصة للترتيب.", "Der MarketAPro-Prüfwert fasst Prüfungen mit messbaren Belegen zusammen. Beachten Sie Abdeckung und Aussagekraft beim Vergleich. Google verwendet eigene Rankingsysteme."],
+  faqFix: ["What should I fix first?", "ما أخطاء SEO التي أبدأ بإصلاحها؟", "Welche SEO-Probleme sollte ich zuerst beheben?"],
+  faqFixAnswer: ["Start with an affected page and verify the evidence. For an important URL returning HTTP 404, restore the intended page or update internal links to a relevant live URL. Then repeat the audit.", "ابدأ بصفحة متأثرة وتحقق من الدليل. إذا أعاد رابط مهم حالة HTTP 404، استعد الصفحة المقصودة أو حدّث الروابط الداخلية لتشير إلى بديل مناسب، ثم أعد الفحص.", "Beginnen Sie mit einer betroffenen Seite und prüfen Sie den Nachweis. Liefert eine wichtige URL HTTP 404, stellen Sie die Seite wieder her oder aktualisieren Sie interne Links auf eine passende erreichbare URL. Wiederholen Sie danach die Prüfung."],
+  guide: ["Guide to checking indexing issues", "دليل فحص أسباب عدم ظهور الموقع في Google", "Leitfaden zu Indexierungsproblemen"],
+  largerModes: ["Larger samples are gated while their resource limits are verified.", "تتوفر العينات الأكبر بعد التحقق من حدود الموارد.", "Größere Stichproben werden nach Prüfung der Ressourcenlimits freigegeben."],
   needsScript: ["Enable JavaScript to run the audit and export reports.", "فعّل JavaScript لتشغيل التدقيق وتصدير التقارير.", "Aktivieren Sie JavaScript, um die Prüfung zu starten und Berichte zu exportieren."],
   start: ["Run SEO audit", "ابدأ فحص SEO", "SEO-Check starten"],
   options: ["Scan settings", "إعدادات الفحص", "Sucheinstellungen"],
@@ -94,12 +141,12 @@ const text = {
   measurement: ["Performance measurements", "قياسات الأداء", "Leistungsmessung"],
   measurementText: ["Timing is measured at the audit Worker. Payload size counts inspected HTML bytes. Resource flags come from markup. Core Web Vitals and Lighthouse require separate browser or field data.", "يُقاس الزمن من خادم التدقيق. يمثل الحجم بايتات HTML التي فُحصت. تستند مؤشرات الموارد إلى الشيفرة. تتطلب Core Web Vitals وLighthouse بيانات متصفح أو بيانات ميدانية منفصلة.", "Die Zeiten stammen vom Audit-Worker. Die Größe entspricht den geprüften HTML-Bytes. Ressourcenhinweise beruhen auf dem Quelltext. Core Web Vitals und Lighthouse erfordern eigene Browser- oder Felddaten."],
   methodology: ["Scoring methodology", "منهجية التقييم", "Bewertungsmethode"],
-  methodText: ["Each tested check has a published weight. Critical earns 0%, high 25%, medium 55%, low 80% and passed 100%. A category is weighted points earned divided by possible points. The overall score averages measured categories equally. Unavailable checks and advisory findings with weight zero do not affect the score.", "لكل فحص منفّذ وزن محدد. الدرجة هي 0٪ للحرج و25٪ للعالي و55٪ للمتوسط و80٪ للمنخفض و100٪ للفحص المجتاز. تعكس درجة الفئة مجموع النقاط الموزونة المكتسبة مقسومًا على النقاط المتاحة. الدرجة العامة متوسط الفئات المقاسة. لا تؤثر الفحوصات غير المتاحة أو الملاحظات ذات الوزن صفر في الدرجة.", "Jede durchgeführte Prüfung hat ein festes Gewicht. Kritisch ergibt 0 %, hoch 25 %, mittel 55 %, niedrig 80 % und bestanden 100 %. Der Bereichswert ist das Verhältnis der erzielten gewichteten Punkte zur möglichen Punktzahl. Der Gesamtwert mittelt die gemessenen Bereiche gleich. Nicht geprüfte Kriterien und Hinweise mit Gewicht null bleiben unberücksichtigt."],
+  methodText: ["MarketAPro weights each measured check by severity: critical 0%, high 25%, medium 55%, low 80%, passed 100%. The overall audit score averages measured categories. Site scores balance repeated instances of the same check. Unavailable checks affect coverage. Incomplete audits can score up to 99. Google uses a separate ranking system.", "تحسب MarketAPro أوزان الفحوصات المقاسة حسب الأولوية: 0٪ للحرج و25٪ للعالي و55٪ للمتوسط و80٪ للمنخفض و100٪ للمجتاز. تعكس الدرجة العامة متوسط الفئات المقاسة. توازن درجة الموقع بين مرات تكرار الفحص نفسه. تؤثر الفحوصات غير المتاحة في التغطية. الحد الأعلى للتدقيق غير المكتمل 99. يستخدم Google نظام ترتيب مستقلًا.", "MarketAPro gewichtet gemessene Prüfungen nach Priorität: kritisch 0 %, hoch 25 %, mittel 55 %, niedrig 80 %, bestanden 100 %. Der Gesamtwert mittelt die gemessenen Bereiche. Wiederholungen derselben Prüfung werden beim Website-Wert ausgeglichen. Nicht verfügbare Prüfungen beeinflussen die Abdeckung. Unvollständige Prüfungen erreichen höchstens 99 Punkte. Google verwendet ein eigenes Rankingsystem."],
   assistance: ["Get professional help fixing your SEO issues.", "احصل على مساعدة احترافية لإصلاح مشكلات SEO.", "Professionelle Hilfe für Ihre SEO-Probleme erhalten."],
   assistanceText: ["Work with the team on technical SEO, content strategy and site improvements.", "اعمل مع الفريق على السيو التقني واستراتيجية المحتوى وتحسين الموقع.", "Arbeiten Sie mit dem Team an technischer SEO, Content-Strategie und Website-Verbesserungen."],
   weight: ["Weight", "الوزن", "Gewicht"],
   reportFail: ["The scan could not start. Check the URL and try again.", "تعذر بدء الفحص. تحقق من الرابط وحاول مرة أخرى.", "Die Prüfung konnte nicht starten. Prüfen Sie die URL und versuchen Sie es erneut."],
-  invalid_url: ["Enter a valid public web URL without query parameters.", "أدخل رابط ويب عام صالحًا دون معاملات استعلام.", "Geben Sie eine gültige öffentliche Web-URL ohne Abfrageparameter ein."],
+  invalid_url: ["Enter a valid public HTTP or HTTPS URL.", "أدخل رابط HTTP أو HTTPS عامًا وصالحًا.", "Geben Sie eine gültige öffentliche HTTP- oder HTTPS-URL ein."],
   destination_unsupported: ["This destination is outside the current audit coverage.", "هذا الموقع خارج نطاق التدقيق الحالي.", "Diese Zieladresse liegt außerhalb des aktuellen Prüfumfangs."],
   timeout: ["The request timed out.", "انتهت مهلة الطلب.", "Die Anfrage hat das Zeitlimit überschritten."],
   rate_limited: ["Too many requests. Try again in about a minute.", "طلبات كثيرة. أعد المحاولة بعد نحو دقيقة.", "Zu viele Anfragen. Versuchen Sie es in etwa einer Minute erneut."],
@@ -163,6 +210,42 @@ const checks = {
   fetch_failed: [["Page measurement unavailable", "قياس الصفحة غير متاح", "Seitenmessung nicht verfügbar"], ["Review the error evidence and retry after correcting connectivity or availability.", "راجع سبب الخطأ وأعد المحاولة بعد معالجة الاتصال أو الإتاحة.", "Prüfen Sie den Fehler und wiederholen Sie die Messung nach Behebung der Ursache."], ["The audit can gather measurable evidence for this page.", "يمكن للتدقيق جمع الأدلة القابلة للقياس لهذه الصفحة.", "Die Prüfung kann messbare Daten zu dieser Seite erfassen."]]
 };
 
+Object.assign(checks, {
+  indexability_conflict: [["Indexability signals need review", "إشارات فهرسة تتطلب مراجعة", "Indexierungssignale prüfen"],
+    ["Confirm that the canonical and noindex directives reflect your intended policy.", "تحقق من توافق الرابط الأساسي وتوجيه noindex مع سياسة الفهرسة المقصودة.", "Gleichen Sie Canonical und noindex mit der beabsichtigten Indexierungsregel ab."],
+    ["Intentional indexing signals are easier to maintain.", "يسهل الحفاظ على إشارات الفهرسة المقصودة.", "Beabsichtigte Indexierungssignale lassen sich leichter pflegen."]],
+  canonical_target: [["Measured canonical target has an issue", "مشكلة في الرابط الأساسي المقاس", "Problem am gemessenen Canonical-Ziel"],
+    ["Point canonical markup to the preferred, reachable and indexable final URL.", "وجّه وسم canonical إلى الرابط النهائي المفضل والمتاح والقابل للفهرسة.", "Verweisen Sie im Canonical auf die bevorzugte, erreichbare und indexierbare Ziel-URL."],
+    ["Canonical signals can consolidate on an eligible URL.", "يمكن توحيد إشارات canonical على رابط مؤهل.", "Canonical-Signale können auf einer geeigneten URL gebündelt werden."]],
+  pagination: [["Pagination link needs review", "رابط تقسيم الصفحات يحتاج مراجعة", "Paginierungslink prüfen"],
+    ["Link to the actual next or previous page using a resolvable URL.", "اربط بالصفحة التالية أو السابقة الفعلية باستخدام رابط صالح.", "Verlinken Sie über eine auflösbare URL auf die tatsächliche nächste oder vorherige Seite."],
+    ["People can navigate the intended sequence.", "يمكن للزوار التنقل في التسلسل المطلوب.", "Besucher können der vorgesehenen Seitenfolge folgen."]],
+  soft_404: [["Possible soft 404", "احتمال خطأ 404 ناعم", "Möglicher Soft-404"],
+    ["Confirm whether the page serves an error message. Return 404 or 410 if it is genuinely absent.", "تحقق من عرض رسالة خطأ. أعد 404 أو 410 إذا كانت الصفحة مفقودة فعلًا.", "Prüfen Sie, ob die Seite einen Fehler anzeigt. Liefern Sie 404 oder 410, wenn die Seite fehlt."],
+    ["HTTP status and content describe the same outcome.", "تصف حالة HTTP والمحتوى النتيجة نفسها.", "HTTP-Status und Inhalt zeigen dasselbe Ergebnis."]],
+  javascript_shell: [["Possible JavaScript-dependent content", "احتمال الاعتماد على JavaScript لعرض المحتوى", "Möglicherweise JavaScript-abhängige Inhalte"],
+    ["Inspect the rendered page in a browser and compare its main content with server HTML.", "افحص الصفحة بعد عرضها في متصفح وقارن محتواها الرئيسي بـ HTML الخادم.", "Prüfen Sie die gerenderte Seite und vergleichen Sie den Hauptinhalt mit dem Server-HTML."],
+    ["Rendered content receives its own evidence.", "يمكن قياس المحتوى المعروض بصورة مستقلة.", "Gerenderte Inhalte erhalten eigene Messdaten."]],
+  security_headers: [["HTTPS header review", "مراجعة ترويسات HTTPS", "HTTPS-Header prüfen"],
+    ["Review HTTPS deployment before enabling HSTS.", "راجع إعداد HTTPS قبل تفعيل HSTS.", "Prüfen Sie die HTTPS-Konfiguration vor der Aktivierung von HSTS."],
+    ["A verified HSTS policy can enforce HTTPS on subsequent visits.", "يمكن لسياسة HSTS المدروسة فرض HTTPS في الزيارات التالية.", "Eine geprüfte HSTS-Richtlinie kann HTTPS bei späteren Besuchen erzwingen."]],
+  redirected_links: [["Internal links use a redirect", "روابط داخلية تمر بإعادة توجيه", "Interne Links mit Weiterleitung"],
+    ["Update the links to the measured final destination where appropriate.", "حدّث الروابط لتتجه مباشرة إلى الوجهة النهائية المقاسة عند الاقتضاء.", "Aktualisieren Sie die Links bei Bedarf auf das gemessene endgültige Ziel."],
+    ["Visitors and crawlers can skip redundant requests.", "يتجنب الزوار والزواحف طلبات زائدة.", "Besucher und Crawler sparen überflüssige Abrufe."]],
+  near_duplicate: [["Possibly similar pages", "صفحات متشابهة محتملة", "Möglicherweise ähnliche Seiten"],
+    ["Compare the sampled pages manually and differentiate their purpose or consolidate genuine duplicates.", "قارن الصفحات التي شملتها العينة يدويًا وميّز أغراضها أو وحّد النسخ المتطابقة.", "Vergleichen Sie die Seiten manuell. Schärfen Sie die jeweilige Absicht oder konsolidieren Sie echte Duplikate."],
+    ["Pages can serve clearer and distinct search intents.", "يمكن لكل صفحة خدمة غرض بحث واضح ومختلف.", "Seiten können klarere und getrennte Suchabsichten bedienen."]]
+});
+
+const examples = {
+  title: "<title>Descriptive page title</title>",
+  canonical: '<link rel="canonical" href="https://example.com/preferred-page/">',
+  canonical_target: '<link rel="canonical" href="https://example.com/preferred-page/">',
+  viewport: '<meta name="viewport" content="width=device-width, initial-scale=1">',
+  alt: '<img src="/diagram.webp" alt="Site navigation diagram" width="640" height="360">',
+  lang: '<html lang="ar" dir="rtl">'
+};
+
 const meanings = {
   http: ["The final HTTP status determines whether clients received a successful response.", "تبيّن حالة HTTP النهائية ما إذا تلقى العميل استجابة ناجحة.", "Der endgültige HTTP-Status zeigt, ob der Abruf erfolgreich war."],
   https: ["The final URL shows whether the audit established an HTTPS connection.", "يوضح الرابط النهائي ما إذا أُنشئ اتصال HTTPS.", "Die endgültige URL zeigt, ob der Abruf über HTTPS erfolgte."],
@@ -195,7 +278,9 @@ export function strings(locale) {
   const t = key => text[key]?.[index];
   const rule = code => {
     const [label, fix, benefit] = checks[code] || checks.fetch_failed;
-    return {label: label[index], explanation: meanings[code]?.[index] || benefit[index], fix: fix[index], benefit: benefit[index]};
+    const difficulty = ["technical", "https", "security_headers", "sitemap", "javascript_shell"].includes(code) ? "advancedFix" :
+      ["indexability", "canonical_target", "structured", "redirects", "hreflang", "hreflang_reciprocal", "duplicate_body", "near_duplicate"].includes(code) ? "carefulFix" : "easyFix";
+    return {label: label[index], explanation: meanings[code]?.[index] || benefit[index], fix: fix[index], benefit: benefit[index], difficulty, example: examples[code]};
   };
   return {t, rule};
 }

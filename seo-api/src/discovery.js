@@ -1,5 +1,5 @@
 import {SaxesParser} from "saxes";
-import {BOT, destination, domain, LIMITS, ScanError} from "./transport.js";
+import {BOT, boundedBody, LIMITS, ScanError} from "./transport.js";
 
 const decoder = new TextDecoder("utf-8", {fatal: true});
 const xmlNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
@@ -14,6 +14,7 @@ function robotPath(path) {
 export function parseRobots(source) {
   const groups = [];
   const sitemaps = [];
+  let sitemapCount = 0;
   let group = {agents: [], rules: []};
   let directives = false;
   for (const rawLine of source.split(/\r\n|\n|\r/)) {
@@ -22,7 +23,10 @@ export function parseRobots(source) {
     const key = line[1].toLowerCase();
     const value = line[2];
     if (key === "sitemap") {
-      if (value && sitemaps.length < 8) sitemaps.push(value);
+      if (value) {
+        sitemapCount++;
+        if (sitemaps.length < 8) sitemaps.push(value);
+      }
       continue;
     }
     if (key === "user-agent") {
@@ -47,7 +51,7 @@ export function parseRobots(source) {
   const selected = specific.length ? specific : groups.filter(entry => entry.agents.includes("*"));
   const rules = selected.flatMap(entry => entry.rules);
   if (rules.length > 750) throw new ScanError("robots_unavailable", 502);
-  return {rules, sitemaps};
+  return {rules, sitemaps, sitemapCount};
 }
 
 function matches(value, input) {
@@ -91,7 +95,7 @@ export function isAllowed(url, rules) {
 export function robotsLoader(transport, {cache, cacheOrigin, ctx} = {}) {
   const policies = new Map();
   async function load(origin) {
-    const key = cache && new Request(`${cacheOrigin}/_robots-policy/${encodeURIComponent(origin)}`);
+    const key = cache && new Request(`${cacheOrigin}/_robots-policy-v2/${encodeURIComponent(origin)}`);
     if (key) {
       try {
         const cached = await cache.match(key);
@@ -99,7 +103,7 @@ export function robotsLoader(transport, {cache, cacheOrigin, ctx} = {}) {
       } catch { /* Continue with the live policy when the edge cache is unavailable. */ }
     }
     const record = await transport.get(`${origin}/robots.txt`, {limit: status => status === 200 ? LIMITS.robotsBytes : 0,
-      accept: "text/plain,*/*;q=0.1"});
+      accept: "text/plain,*/*;q=0.1", kind: "robots"});
     let policy;
     if ([404, 410].includes(record.status)) {
       policy = {state: "missing", status: record.status, url: record.url, rules: [], sitemaps: []};
@@ -166,54 +170,80 @@ export function parseSitemap(text) {
   return {kind, locations, total};
 }
 
-function localLocations(locations, base) {
-  const accepted = new Set();
-  let rejected = 0;
-  for (const location of locations) {
-    try {
-      const url = destination(location);
-      if (domain(url) !== domain(base)) throw new Error("other_site");
-      accepted.add(url.href);
-    } catch { rejected++; }
-  }
-  return {urls: [...accepted], rejected};
-}
+const MAX_SITEMAPS = 4;
+const MAX_SITEMAP_DEPTH = 3;
 
-async function inspectSitemap(url, transport, robots) {
-  const result = await transport.get(url, {limit: status => status === 200 ? LIMITS.sitemapBytes : 0,
-    accept: "application/xml,text/xml,*/*;q=0.1", beforeHop: robots.enforce});
+async function inspectSitemap(url, transport, robots, remainingBytes) {
+  const sizeLimit = Math.min(LIMITS.sitemapBytes, remainingBytes);
+  const result = await transport.get(url, {limit: status => status === 200 ? sizeLimit : 0,
+    accept: "application/xml,text/xml,*/*;q=0.1", beforeHop: robots.enforce, kind: "sitemap"});
   if (result.status !== 200 || result.truncated) {
     const code = result.truncated ? "sitemap_too_large" : [404, 410].includes(result.status) ? "sitemap_missing" : "sitemap_unavailable";
     throw new ScanError(code, 422);
   }
-  try { return {url: result.url, ...parseSitemap(decoder.decode(result.data))}; }
-  catch { throw new ScanError("sitemap_invalid", 422); }
+  let data = result.data;
+  try {
+    if (data[0] === 0x1f && data[1] === 0x8b) {
+      const gzip = new Response(data).body.pipeThrough(new DecompressionStream("gzip"));
+      const decoded = await boundedBody(new Response(gzip), sizeLimit, AbortSignal.timeout(1000));
+      if (decoded.truncated) throw new ScanError("sitemap_too_large", 422);
+      data = decoded.data;
+    }
+    return {url: result.url, bytes: data.byteLength, ...parseSitemap(decoder.decode(data))};
+  } catch (error) {
+    throw error instanceof ScanError ? error : new ScanError("sitemap_invalid", 422);
+  }
 }
 
 export async function inspectSite(url, transport, robots) {
   const policy = await robots.read(url);
   const info = {robots: {url: policy.url, status: policy.status, state: policy.state, allowed: isAllowed(url, policy.rules),
     rules: policy.rules.length, declarations: policy.sitemaps.length}};
-  const effective = new URL(policy.url);
-  const distinct = localLocations(policy.sitemaps, effective);
-  const chosen = distinct.urls[0] || `${effective.origin}/sitemap.xml`;
-  const sitemap = {url: chosen, declared: distinct.urls.length, state: "not_tested", urls: [], total: 0, rejected: distinct.rejected,
-    complete: false};
+  const base = new URL(policy.url);
+  const initial = policy.sitemaps.length ? policy.sitemaps : [new URL("/sitemap.xml", base).href];
+  const sitemap = {url: null, declared: policy.sitemaps.length, state: "not_tested", urls: [], total: 0, rejected: 0,
+    files: [], complete: (policy.sitemapCount ?? policy.sitemaps.length) <= policy.sitemaps.length, remainingFiles: 0, xmlBytes: 0};
   info.sitemap = sitemap;
-  try {
-    const root = await inspectSitemap(chosen, transport, robots);
-    sitemap.kind = root.kind;
-    const rootLocs = localLocations(root.locations, effective);
-    const child = root.kind === "sitemapindex" && rootLocs.urls[0];
-    const inspected = child ? await inspectSitemap(child, transport, robots) : root;
-    if (inspected.kind !== "urlset") throw new ScanError("sitemap_nested_unavailable", 422);
-    const output = inspected === root ? rootLocs : localLocations(inspected.locations, effective);
-    Object.assign(sitemap, {url: root.url, sampledFile: inspected.url, state: "available", urls: output.urls,
-      total: inspected.total, rejected: sitemap.rejected + output.rejected + (child ? rootLocs.rejected : 0),
-      complete: policy.sitemaps.length <= 1 && (!child || root.total === 1) && inspected.total <= LIMITS.sitemapUrls &&
-        rootLocs.rejected === 0 && output.rejected === 0 && distinct.rejected === 0});
-  } catch (error) {
-    sitemap.state = error.code || "sitemap_unavailable";
+  const visited = new Set();
+  const links = new Set();
+  const queue = [];
+  function add(value, depth, ancestors = []) {
+    try {
+      if (!/^https?:\/\//i.test(value)) throw new Error("absolute_sitemap_url_required");
+      const address = transport.validate(value, base.href).href;
+      if (depth === null) {
+        if (links.size < LIMITS.sitemapUrls) links.add(address);
+        else if (!links.has(address)) sitemap.complete = false;
+      } else if (ancestors.includes(address)) {
+        sitemap.complete = false;
+      } else if (!visited.has(address)) {
+        if (depth > MAX_SITEMAP_DEPTH || queue.length >= 24) { sitemap.complete = false; return; }
+        visited.add(address);
+        queue.push({url: address, depth, ancestors});
+      }
+    } catch { sitemap.rejected++; sitemap.complete = false; }
   }
+  for (const url of initial) add(url, 0);
+  sitemap.url = queue[0]?.url || base.origin + "/sitemap.xml";
+  while (queue.length && sitemap.files.length < MAX_SITEMAPS && sitemap.xmlBytes < LIMITS.sitemapBytes) {
+    const next = queue.shift();
+    try {
+      const output = await inspectSitemap(next.url, transport, robots, LIMITS.sitemapBytes - sitemap.xmlBytes);
+      sitemap.xmlBytes += output.bytes;
+      sitemap.files.push({url: output.url, kind: output.kind, count: output.total, state: "available"});
+      if (output.total > output.locations.length) sitemap.complete = false;
+      if (output.kind === "urlset") sitemap.total += output.total;
+      for (const location of output.locations) add(location, output.kind === "urlset" ? null : next.depth + 1, [...next.ancestors, next.url]);
+    } catch (error) {
+      sitemap.files.push({url: next.url, state: error.code || "sitemap_unavailable"});
+      sitemap.complete = false;
+      // Resource and upstream quotas apply to the rest of this operation too.
+      if (error.status === 503 || error.status === 429 || error.status === 504) break;
+    }
+  }
+  sitemap.urls = [...links];
+  sitemap.remainingFiles = queue.length;
+  sitemap.complete &&= queue.length === 0 && sitemap.total > 0;
+  sitemap.state = sitemap.total > 0 ? "available" : sitemap.files.find(file => file.state !== "available")?.state || "sitemap_unavailable";
   return info;
 }

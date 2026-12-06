@@ -1,66 +1,51 @@
 # MarketAPro SEO Analyzer
 
-The analyzer adds three static GitHub Pages routes. The existing Worker serves the JSON API. The browser coordinates scans one request at a time and creates reports locally.
+The Arabic landing page is `https://marketapro.com/tools/seo-analyzer/`. English and German are at `en/` and `de/` under that route. GitHub Pages serves the three landing pages and Cloudflare Worker `marketapro-seo-api` provides the API.
 
-| Language | Landing page |
-| --- | --- |
-| Arabic | `https://marketapro.com/tools/seo-analyzer/` |
-| English | `https://marketapro.com/tools/seo-analyzer/en/` |
-| German | `https://marketapro.com/tools/seo-analyzer/de/` |
+## Verify the release
 
-## Run and validate
-
-Use Node.js 22 or later. Run these commands from `seo-api/`.
+From `seo-api/`, run:
 
 ```sh
 npm ci
 npm test
 node scripts/build-pages.mjs --check
-npm run dev
+cd egress
+go test ./...
 ```
 
-`npm test` builds the configured Worker, then runs the Node and native Workerd integration tests. Fixtures cover private or mixed DNS answers, rejected redirects, robots policy, sitemap XML, HTML parsing, evidence and scoring, request limits, CSV encoding and a concurrent rate-limit exercise. `node scripts/build-pages.mjs` regenerates the three static pages from the translations in `tools/seo-analyzer/copy.js`.
+The JavaScript suite builds the deployment bundle and runs Node and Workerd with SQLite Durable Objects. The standard-library Go suite exercises the connection pin, IPv4 and IPv6 policy, TLS SNI and certificate matching, redirect isolation, DNS rejection and gateway authentication. Run `AUDIT_PUBLIC_SMOKE=1 go test -run TestPublicSmoke -v` on a host with ordinary direct Internet access for the bounded live smoke. Controlled fixtures remain separate from live verification.
 
-## API
+## Scan coverage and reports
 
-The Worker is `https://marketapro-seo-api.rab2323s.workers.dev`. `GET` and `HEAD` on `/` and `/health` expose version, audit coverage, and budget information. Post JSON with `Content-Type: application/json` to `/v1/site` for robots and sitemap discovery or to `/v1/page` for a single-page audit.
+`GET /health` advertises availability, supported destinations, scan configuration, and request ceilings. `POST /v1/site` discovers robots policies and sitemaps. `POST /v1/page` measures one public page. Both accept a JSON `url` and up to five optional `keywords`. Query variants are limited to one positive `page` or `paged` value up to 100. Recognized tracking parameters are removed. Compare up to three eligible page URLs. In fallback mode, eligible origins are MarketAPro and Viva Media Creative and their `www` aliases.
 
-```json
-{"url":"https://marketapro.com/","keywords":["SEO"]}
-```
+The browser runs one request at a time with a 300 ms gap. Single-page and 10-page modes are active by default. Keep 25, 50 and 100 gated until their resource, latency and quota tests pass under the intended production policy. `VALIDATED_PAGE_LIMIT` is the release setting for a verified larger mode. Cancelled or throttled scans keep a resumable checkpoint in memory for the current tab. Voluntary history storage holds up to three reports on the current browser and device. Reports can compare a prior result with matching URL, keyword and crawl settings.
 
-The URL must be an absolute public HTTP or HTTPS URL on a supported hostname. The analysis rejects credentials, queries and nondefault ports. The page request accepts up to five phrases of at most 80 characters each. Reports list matched fields for each phrase. The first phrase contributes to the score.
+Discovery samples up to four sitemap files over a maximum nesting depth of three, with a combined 192 KiB decoded XML cap and a 160-URL result cap. Gzip files have independent input and expanded-byte limits. The crawler uses robots policies, removes equivalent URLs, deprioritizes pagination and deeper paths, and skips common calendar paths and file downloads. It checks broken links, redirected links, canonicals and reciprocal hreflang only when the relevant destination was measured. An orphan candidate requires complete available sitemap and linked-page coverage. Site confidence reflects sample and check coverage.
 
-Each successful response contains `measuredAt` and `usage` with DNS operations, target requests, inspected bytes and elapsed time. The API returns stable error codes and a `Retry-After` header when a local limiter or a temporary upstream condition rejects a request. Unavailable checks carry no scoring penalty.
+The report measures server responses, initial HTML, markup, and syntax. JavaScript shell, short-content, near-duplicate and soft-404 hints are labeled heuristics. Structured data checks syntax and a small set of recognized schema.org types. Microdata and RDFa are detected. Image dimensions come from markup and image file sizes remain unavailable. Arbitrary image retrieval and JavaScript rendering remain gated because every document and subresource would need equivalent outbound policy. Actual Google indexation requires separate verified data. PageSpeed Insights, Lighthouse, and CrUX are unavailable in this deployment. Google recommends an API key for automated use. A verified no-cost quota and credential are prerequisites for any future API integration. Browser Run has a small free daily browser-time allowance and requires a separate egress design for every browser resource.
 
-## Coverage and limits
+The **MarketAPro audit score** divides severity-weighted points by possible measured points per category. Critical earns 0%, high 25%, medium 55%, low 80%, passed 100%. The overall score averages measured categories. Findings with the same category, rule and URL count once. Site-wide scoring averages weight across pages within each rule family so repeating one template does not crowd out other checks. Unavailable checks count toward eligible coverage but have no failure weight. Incomplete audits cap a would-be perfect overall score at 99. Google uses a separate ranking system. PDF reports group action items with evidence per affected page. JSON and CSV carry individual findings.
 
-The public release allows the apex and `www` hostnames of MarketAPro and Viva Media Creative, the service partner already linked from MarketAPro. The connection is constrained to that site across all redirects and sitemap discoveries. A comparison accepts up to three page URLs within this coverage. Users can run a single-page scan or crawl 3, 6, 9 or 12 pages and set a depth from 1 to 3. Sitemap-only samples have unknown link depth. The Worker does not render JavaScript. External links are counted and listed by origin. Internal broken-link evidence requires an actual `404` or `410` from a crawled destination.
+[PageSpeed Insights API guide](https://developers.google.com/speed/docs/insights/v5/get-started) · [Browser Run pricing](https://developers.cloudflare.com/browser-run/pricing/) · [Browser Run limits](https://developers.cloudflare.com/browser-run/limits/)
 
-The analyzer inspects up to 192 KiB of HTML or XML per document and 256 KiB for robots. It discovers up to 160 sitemap URLs and inspects the first supported child file when given a sitemap index. It records up to 100 unique same-site links per page. A scan labels a potential orphan only when its sitemap and link graph both meet the completeness checks. Robots directives use product-token or wildcard groups, longest matching rule, and allow-on-tie behavior. Missing robots at `404` or `410` permits crawling. Unreadable or truncated policies stop it.
+## Global coverage gate
 
-PDF reports include the severity summary and actionable findings. CSV and JSON include every finding.
+The public release ships the fallback scope and a separate, authenticated egress gateway implementation. Worker TCP sockets block Cloudflare IP ranges. Worker `resolveOverride` has zone restrictions and ordinary `fetch()` resolves the destination independently of a DNS preflight. The strict public routing flag controls routing and cannot establish the exact IP used at connection time.
 
-Page timings measure the Worker’s requests, including any effects of Worker location and cache. `headersMs` measures the time to final response headers. `elapsedMs` includes redirect handling, checks during the fetch and download time. `htmlBytes` is the number of decoded HTML bytes inspected. `declaredLength` comes from the response header and may reflect a different encoding. Resource and accessibility flags come from markup. The score covers those checks only. The tool has no PageSpeed Insights integration, Lighthouse runner, field Core Web Vitals, search volumes, ranking data or backlink database.
+The gateway resolves A and AAAA as absolute names, rejects any nonpublic answer in either family, dials a vetted literal, and verifies the connected peer. TLS uses the original hostname for SNI and standard certificate and hostname verification. It uses no HTTP proxy, redirects, credentials, cookies, or caller-selected upstream headers. The Worker follows up to three verified same-site hops and never follows HTTPS downgrades. Gateway responses carry a finite allowlist of upstream headers and a bounded body. The gateway applies independent request, connection, concurrency and byte limits. The Worker connects only to a configured, fixed HTTPS gateway endpoint and rejects any gateway redirect.
 
-### Score calculation
+The minimum missing infrastructure is one independently hosted, always-on Go gateway with direct public TCP egress on 80/443, DNS, a publicly trusted HTTPS listener on port 443, and an outbound firewall denying access to private, link-local, metadata and provider control-plane networks. Reuse an existing authorized host if available. Deploy `seo-api/egress` with `EGRESS_CERT`, `EGRESS_KEY`, and a strong `EGRESS_TOKEN` through the host's secret manager. Set Worker `EGRESS_URL` to that fixed HTTPS `/v1/fetch` endpoint and bind the matching token as a Worker secret. Keep `AUDIT_PUBLIC` unset for allowlisted canaries, then verify the gateway host's firewall, pinning and TLS on public and controlled fixture sites including Cloudflare-proxied targets. Enable `AUDIT_PUBLIC=true` only after that verification. The Codex Cloud preview is authenticated and task-scoped. It cannot provide this public production gateway. An opted-in local direct-network run returned upstream errors for all six smoke hosts, so the public-mode production gate remains closed.
 
-Each finding identifies a category, severity, evidence, URL, and weight. Localized reports add the explanation, action and expected benefit. Tested values are 0 for critical, 0.25 for high, 0.55 for medium, 0.8 for low and 1 for passed. For a category, divide weighted points earned by the sum of tested weights. Average measured categories equally for the overall 0–100 score, then round for display. Exclude not-tested results and weights of zero. Compare starting-page and competitor-page scores using the same single-page checks.
+[Cloudflare TCP socket restrictions](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/) · [Request options and resolveOverride](https://developers.cloudflare.com/workers/runtime-apis/request/) · [Strict public routing](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public)
 
-Weight comes from individual findings. HTTP, indexability and titles carry weight 4. HTTPS, viewport, primary headings, alt coverage and confirmed internal broken links carry weight 3. Canonical, descriptions, heading hierarchy, document language, payload and sitemap checks carry weight 2. Most other tested checks carry weight 1. Duplicate-title and duplicate-text findings carry weight 3 and duplicate descriptions carry weight 2. Orphan candidates and unavailable browser metrics carry weight 0. Editorial length, content and blocking-resource thresholds are prompts for human review.
+## Budgets, monitoring, and rollback
 
-## Security and operations
+Each Worker request has a 9-second wall-time budget, 3.5-second fetch deadlines, and 18 outbound operations. The central SQLite Durable Object admits at most 100 scan API calls per minute and 8,000 per UTC day. The Worker also uses per-location limits of 24 calls per caller, 60 per site, and 120 overall per minute. Those bindings are approximate and location-scoped. The gateway has separate per-process caps of 30 hops per host, 100 hops per minute, 8,000 per day and 12 in flight. Its counters reset on restart. A short edge-local backoff caches upstream busy outcomes, and robots policies expire after two minutes. Set `AUDIT_PAUSED=true` to close the audit endpoint independently of health.
 
-- Exact hostname scope, public A and AAAA preflight, manual per-hop validation, standard ports, strict public Cloudflare routing and a blocked HTTPS downgrade limit outbound requests. No user authentication, cookies or headers are forwarded. A DNS preflight does not pin the address used by the Worker at connection time. Expand site coverage only after validating a connector that enforces address policy at connection time. A suitable future design is an authenticated egress gateway that resolves and pins public addresses for each hop, retains normal hostname TLS verification and has network-level private-address denial.
-- Each endpoint uses a nine-second wall budget, 3.5-second fetch deadlines, three redirect hops and up to 18 outbound requests. The client runs one endpoint at a time. Limiter bindings enforce approximate location-level budgets of 24 valid requests per caller, 60 per site and 120 per edge location per minute. Requests fail closed if a limiter is missing. Cached robots policies expire after two minutes.
-- The browser renders observed metadata, URLs and evidence as text. It never renders inspected HTML. Landing pages include a content security policy, while the API restricts cross-origin calls to the two MarketAPro origins and uses JSON, `nosniff`, `no-store` and `noindex`. CSV cells neutralize spreadsheet formula prefixes.
-- Reports stay in the current browser session. Logs contain route, outcome and resource counts. Request bodies, URLs, keywords and IP addresses are excluded from application log messages. Cloudflare’s own request metadata and retention are governed by its platform settings.
-- A single scan uses two Worker calls. A 12-page scan with three comparisons uses up to 16. The Workers Free quota of 100,000 incoming requests per day implies idealized upper bounds of 50,000 single-page scans or 6,250 maximum-size scans per day from that quota alone. Preflights, errors, other account traffic, caller and target limits, cache behavior and the 10 ms CPU budget reduce usable capacity. These figures are ceilings, not a load-test result. Review Cloudflare request counts, CPU percentiles and exceeded-CPU events before raising limits.
+Response usage records Worker DNS lookups, target or gateway requests, inspected bytes and elapsed wall time. It excludes gateway-internal DNS and TLS operations. Logs contain counts and outcome codes. User URLs, queries, keywords and IPs are excluded from application log messages. Cloudflare CPU measurements come from account observability and cannot be inferred from elapsed time. With the 8,000-admission cap, two-call single scans have a ceiling of 4,000 per day and 14-call full configured scans have a ceiling of 571. These are configuration ceilings before rate limits, retries, and upstream constraints.
 
-[Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [Rate limiter semantics](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) · [Public fetch routing](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public)
+The existing Builds project deploys from `main` and `seo-api/`. Verify both Workers Builds and Pages, live `/health`, production audits, language pages and old routes. If the upgrade must be removed, pause audits or clear `AUDIT_PUBLIC` first as applicable. Roll the application back to the previous verified revision `5592ed2f100631931ca2c770a69abd9821d4fcbf` using a revert on `main`. Retain the deployed Durable Object migration tag and class if the Cloudflare migration history requires it. Confirm `/health`, both fallback origins and the three frontend routes after rollback.
 
-## Release and rollback
-
-The existing Workers Builds configuration deploys `marketapro-seo-api` from `main`, with `seo-api` as the root directory and `npx wrangler deploy` as the deployment command. GitHub Pages publishes the frontend from the same branch. Run validation before changing `main`, then check the Worker’s `/health` version, production CORS, both supported sites and all three landing pages. GitHub Pages and the Worker update independently.
-
-Revert the analyzer release commits in reverse order on `main` to roll back both surfaces. The pre-release revision was `79580cfe743143f549ef0aad5e5c8b858763028d`. To stop outbound auditing immediately, an authorized Cloudflare operator can roll the Worker back to that bootstrap deployment before the revert propagates. Verify the health response has `analysisAvailable: false` and check that the existing website still responds.
+[Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object limits](https://developers.cloudflare.com/durable-objects/platform/limits/) · [Rate limiter semantics](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)

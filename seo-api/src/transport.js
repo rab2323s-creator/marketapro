@@ -28,33 +28,56 @@ export class ScanError extends Error {
   }
 }
 
-export function destination(value, base) {
-  if (typeof value !== "string" || !value || value.length > 1500 || /[\u0000-\u0020\u007f\\]/u.test(value)) {
-    throw new ScanError("invalid_url");
-  }
+const hostPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const reservedHost = /(?:\.local|\.localhost|\.internal|\.home\.arpa|\.test|\.invalid|\.onion|\.workers\.dev)$/;
+const trackingParameter = /^(?:utm_[a-z0-9_]+|gclid|dclid|fbclid|msclkid)$/i;
+const gatewayHeaders = ["Content-Type","Content-Encoding","Content-Length","Location","Link","Cache-Control",
+  "X-Robots-Tag","Cf-Cache-Status","Strict-Transport-Security","Content-Security-Policy","X-Content-Type-Options",
+  "X-Frame-Options","Referrer-Policy","Retry-After"];
+
+export function destination(value, base, publicMode = false) {
+  if (typeof value !== "string" || !value || value.length > 1500 || /[\u0000-\u0020\u007f\\]/u.test(value)) throw new ScanError("invalid_url");
   let parsed;
   try { parsed = new URL(value, base); } catch { throw new ScanError("invalid_url"); }
   const authority = value.match(/^(?:https?:)?\/\/([^/?#]*)/i)?.[1];
-  if ((!base && !authority) || (authority?.includes('@')) || !["http:", "https:"].includes(parsed.protocol) ||
-      parsed.username || parsed.password || parsed.port || parsed.search || !sites.has(parsed.hostname) ||
-      (base && sites.get(new URL(base).hostname) !== sites.get(parsed.hostname))) {
-    throw new ScanError("destination_unsupported", 422);
+  const hostname = parsed.hostname;
+  if ((!base && !authority) || authority?.includes('@') || !["http:", "https:"].includes(parsed.protocol) ||
+      parsed.username || parsed.password || parsed.port || !hostPattern.test(hostname) || hostname.length > 253 ||
+      !/\.[a-z][^.]*$/.test(hostname) || reservedHost.test(hostname) || (!publicMode && !sites.has(hostname)) ||
+      (base && domain(new URL(base)) !== domain(parsed))) throw new ScanError("destination_unsupported", 422);
+  if (parsed.search) {
+    const params = [...parsed.searchParams].filter(([key]) => !trackingParameter.test(key));
+    if (params.length > 1 || params.some(([key, val]) => !["page", "paged"].includes(key) ||
+      !/^[1-9]\d{0,2}$/.test(val) || Number(val) > 100)) throw new ScanError("query_unsupported", 422);
+    parsed.search = new URLSearchParams(params).toString();
   }
   parsed.hash = "";
   return parsed;
 }
 
 export function domain(url) {
-  return sites.get(url.hostname);
+  return sites.get(url.hostname) || url.hostname.replace(/^www\./, "");
+}
+
+export function gatewayConfiguration(env) {
+  if (!env.EGRESS_URL && !env.EGRESS_TOKEN && env.AUDIT_PUBLIC !== "true") return null;
+  let url;
+  try { url = new URL(env.EGRESS_URL); } catch { throw new ScanError("egress_unavailable", 503); }
+  if (url.protocol !== "https:" || url.port || url.username || url.password || url.search || url.hash ||
+      url.pathname !== "/v1/fetch" || !hostPattern.test(url.hostname) || !/\.[a-z][^.]*$/.test(url.hostname) || reservedHost.test(url.hostname) ||
+      typeof env.EGRESS_TOKEN !== "string" || !/^[A-Za-z0-9_-]{32,256}$/.test(env.EGRESS_TOKEN)) {
+    throw new ScanError("egress_unavailable", 503);
+  }
+  return {url: url.href, token: env.EGRESS_TOKEN, publicMode: env.AUDIT_PUBLIC === "true"};
 }
 
 export function isPublicAddress(address, type) {
   if (type === 1) {
     const parts = typeof address === "string" && address.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)?.slice(1).map(Number);
     if (!parts || parts.some(part => part > 255)) return false;
-    const [a, b, c] = parts;
+    const [a, b, c, d] = parts;
     return a > 0 && a < 224 && a !== 10 && a !== 127 &&
-      !(a === 100 && b >= 64 && b < 128) && !(a === 169 && b === 254) &&
+      !(a === 100 && b >= 64 && b < 128) && !(a === 169 && b === 254) && !(a === 168 && b === 63 && c === 129 && d === 16) &&
       !(a === 172 && b >= 16 && b < 32) && !(a === 192 && [0, 168].includes(b)) &&
       !(a === 192 && b === 88 && c === 99) && !(a === 198 && [18, 19].includes(b)) && !(a === 198 && b === 51 && c === 100) &&
       !(a === 203 && b === 0 && c === 113);
@@ -93,7 +116,8 @@ export async function boundedBody(response, limit, signal) {
   }
 }
 
-export function createTransport({fetcher = fetch, signal} = {}) {
+export function createTransport({fetcher = fetch, signal, gateway} = {}) {
+  const validate = (value, base) => destination(value, base, gateway?.publicMode);
   const started = Date.now();
   const verified = new Map();
   const counters = {dnsRequests: 0, targetRequests: 0, inspectedBytes: 0};
@@ -136,23 +160,46 @@ export function createTransport({fetcher = fetch, signal} = {}) {
     }
     return verified.get(url.hostname);
   }
-  async function get(input, {limit, accept, beforeHop} = {}) {
-    let url = destination(input);
+  async function fetchTarget(url, kind, accept, signal) {
+    if (!gateway) return fetcher(url.href, {method: "GET", redirect: "manual", signal,
+      headers: {"User-Agent": AGENT, Accept: accept || "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"}});
+    const response = await fetcher(gateway.url, {method: "POST", redirect: "manual", signal,
+      headers: {"Authorization": `Bearer ${gateway.token}`, "Content-Type": "application/json"},
+      body: JSON.stringify({url: url.href, kind})});
+    if (response.status !== 200) {
+      void response.body?.cancel().catch(() => {});
+      const errors = {422: ["destination_unsupported", 422], 429: ["egress_quota", 429], 502: ["upstream_unavailable", 502], 504: ["timeout", 504]};
+      throw new ScanError(...(errors[response.status] || ["egress_unavailable", 503]));
+    }
+    const status = Number(response.headers.get("X-Audit-Status"));
+    if (!Number.isInteger(status) || status < 200 || status > 599) {
+      void response.body?.cancel().catch(() => {});
+      throw new ScanError("egress_unavailable", 503);
+    }
+    const headers = new Headers();
+    for (const key of gatewayHeaders) {
+      const value = response.headers.get(`X-Audit-${key}`);
+      if (value) headers.set(key, value);
+    }
+    return {status, headers, body: response.body};
+  }
+  async function get(input, {limit, accept, beforeHop, kind = "page"} = {}) {
+    let url = validate(input);
     const chain = [];
     const seen = new Set();
     const begin = Date.now();
     while (chain.length <= LIMITS.hops) {
       if (seen.has(url.href)) throw new ScanError("redirect_loop", 422);
       seen.add(url.href);
-      await verify(url);
+      if (!gateway) await verify(url);
       await beforeHop?.(url);
       const requestSignal = operation("targetRequests");
       const start = Date.now();
       let response;
       try {
-        response = await fetcher(url.href, {method: "GET", redirect: "manual", signal: requestSignal,
-          headers: {"User-Agent": AGENT, Accept: accept || "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"}});
-      } catch {
+        response = await fetchTarget(url, kind, accept, requestSignal);
+      } catch (error) {
+        if (error instanceof ScanError) throw error;
         throw new ScanError(requestSignal.aborted ? "timeout" : "upstream_unavailable", requestSignal.aborted ? 504 : 502);
       }
       const headersMs = Date.now() - start;
@@ -161,7 +208,7 @@ export function createTransport({fetcher = fetch, signal} = {}) {
         chain.push({url: url.href, status: response.status, headersMs});
         const location = response.headers.get("location");
         if (!location) throw new ScanError("redirect_invalid", 422);
-        const next = destination(location, url.href);
+        const next = validate(location, url.href);
         if (url.protocol === "https:" && next.protocol !== "https:") throw new ScanError("redirect_insecure", 422);
         url = next;
         continue;
@@ -185,5 +232,5 @@ export function createTransport({fetcher = fetch, signal} = {}) {
     }
     throw new ScanError("redirect_limit", 422);
   }
-  return {get, usage: () => ({...counters, wallMs: Date.now() - started})};
+  return {get, validate, usage: () => ({...counters, wallMs: Date.now() - started})};
 }

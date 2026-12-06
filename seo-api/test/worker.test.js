@@ -22,6 +22,7 @@ test('native Worker integration and bounded concurrent usage', {timeout: 30_000}
   const worker = new Miniflare(convertV4MiniflareOptions({modules: true, rootPath: fileURLToPath(new URL("../..", import.meta.url)),
     scriptPath: fileURLToPath(new URL('../../.worker-build/index.js', import.meta.url)),
     compatibilityDate: '2026-12-06', compatibilityFlags: ['global_fetch_strictly_public'], cf: false,
+    durableObjects: {AUDIT_BUDGET: {className: "AuditBudget", useSQLite: true}},
     ratelimits: {CLIENT_LIMIT: bindingNamespace('9001', 24), SITE_LIMIT: bindingNamespace('9002', 60), EDGE_LIMIT: bindingNamespace('9003', 120)},
     outboundService: async request => {
       const url = new URL(request.url);
@@ -78,6 +79,11 @@ test('native Worker integration and bounded concurrent usage', {timeout: 30_000}
   assert.equal(large.body.performance.htmlBytes, LIMITS.htmlBytes);
   assert.equal(large.body.content.fingerprint, null);
   assert.equal(large.body.findings.find(item => item.code === 'payload').severity, 'not_tested');
+  const {AUDIT_BUDGET} = await worker.getBindings();
+  const gate = AUDIT_BUDGET.getByName('quota-test');
+  const budgetCalls = await Promise.all(Array.from({length: 101}, () => gate.fetch('https://audit-budget.internal/admit', {method: 'POST'})));
+  assert.equal(budgetCalls.filter(response => response.status === 204).length, 100);
+  assert.equal(budgetCalls.filter(response => response.status === 429).length, 1);
   const loaded = await Promise.all(Array.from({length: 24}, () => audit('page', '/')));
   assert.ok(loaded.some(response => response.status === 200));
   assert.ok(loaded.some(response => response.status === 429));

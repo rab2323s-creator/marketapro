@@ -13,9 +13,14 @@ for (const [lang, route] of Object.entries(routes)) {
   const {t} = strings(lang);
   const s = key => escape(t(key));
   const langNav = Object.entries(routes).map(([locale, path]) => `<a href="${path}" lang="${locale}" hreflang="${locale}"${locale === lang ? ' aria-current="page"' : ''}>${languageNames[locale]}</a>`).join('');
-  const schema = JSON.stringify({"@context": "https://schema.org", "@type": "WebApplication", name: t('title'), url: absolute(route),
+  const schema = JSON.stringify({"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", name: t('title'), url: absolute(route),
     description: t('meta'), inLanguage: lang, applicationCategory: 'BusinessApplication', operatingSystem: 'Any',
-    publisher: {"@type": "Organization", name: 'MarketAPro', url: `${domain}/`}, offers: {"@type": "Offer", price: 0, priceCurrency: 'EUR'}});
+    publisher: {"@type": "Organization", name: 'MarketAPro', url: `${domain}/`}, offers: {"@type": "Offer", price: 0, priceCurrency: 'EUR'}},
+    {"@type": "BreadcrumbList", itemListElement: [
+      {"@type": "ListItem", position: 1, name: "MarketAPro", item: `${domain}/`},
+      {"@type": "ListItem", position: 2, name: t('tools'), item: `${domain}/tools/`},
+      {"@type": "ListItem", position: 3, name: t('product'), item: absolute(route)}
+    ]}]});
   const hash = createHash('sha256').update(schema).digest('base64');
   const csp = `default-src 'none'; script-src 'self' 'sha256-${hash}'; style-src 'self'; img-src 'self'; connect-src 'self' ${endpoint}; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`;
   const output = `<!doctype html>
@@ -35,11 +40,15 @@ for (const [lang, route] of Object.entries(routes)) {
   <meta property="og:description" content="${s('meta')}">
   <meta property="og:url" content="${absolute(route)}">
   <meta property="og:image" content="${domain}/assets/og-home.jpg">
+  <meta property="og:locale" content="${{ar: 'ar_AR', en: 'en_US', de: 'de_DE'}[lang]}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${s('title')}">
+  <meta name="twitter:description" content="${s('meta')}">
+  <meta name="twitter:image" content="${domain}/assets/og-home.jpg">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="${assets}audit.css">
+  <link rel="stylesheet" href="${assets}audit.css?v=2.0.0">
   <script type="application/ld+json">${schema}</script>
-  <script type="module" src="${assets}app.js?v=1.0.2"></script>
+  <script type="module" src="${assets}app.js?v=2.0.0"></script>
 </head>
 <body>
   <a class="skip" href="#audit-form">${s('skip')}</a>
@@ -51,10 +60,11 @@ for (const [lang, route] of Object.entries(routes)) {
     </div>
   </header>
   <main>
+    <nav class="container breadcrumb" aria-label="${s('breadcrumbs')}"><a href="/">MarketAPro</a><span aria-hidden="true">/</span><a href="/tools/">${s('tools')}</a><span aria-hidden="true">/</span><span aria-current="page">${s('product')}</span></nav>
     <section class="hero" aria-labelledby="page-title">
       <div class="container hero-layout">
         <div class="introduction">
-          <p class="product"><span class="signal" aria-hidden="true"></span>${s('title')}</p>
+          <p class="product"><span class="signal" aria-hidden="true"></span>${s('product')}</p>
           <h1 id="page-title">${s('headline')} <em>${s('accent')}</em></h1>
           <p class="intro">${s('intro')}</p>
         </div>
@@ -75,8 +85,9 @@ for (const [lang, route] of Object.entries(routes)) {
                 <label><input type="radio" name="mode" value="crawl"> ${s('siteScan')}</label>
               </div></fieldset>
               <div id="crawl-controls" class="setting-grid" hidden>
-                <label>${s('pageLimit')} <select id="page-limit" name="pageLimit"><option>3</option><option selected>6</option><option>9</option><option>12</option></select></label>
+                <label>${s('pageLimit')} <select id="page-limit" name="pageLimit" aria-describedby="crawl-limit-hint"><option selected>10</option><option disabled>25</option><option disabled>50</option><option disabled>100</option></select></label>
                 <label>${s('depth')} <select id="depth-limit" name="depth"><option selected>1</option><option>2</option><option>3</option></select></label>
+                <small id="crawl-limit-hint">${s('largerModes')}</small>
               </div>
               <label>${s('keywords')} <input id="keywords" name="keywords" type="text" maxlength="409" placeholder="${s('keywordHint')}" aria-label="${s('keywords')}" aria-describedby="keyword-hint"><small id="keyword-hint">${s('keywordHint')}</small></label>
               <label>${s('competitors')} <textarea id="competitors" name="competitors" dir="ltr" rows="3" maxlength="4510" aria-describedby="compare-hint"></textarea><small id="compare-hint">${s('competitorHint')}</small></label>
@@ -88,7 +99,7 @@ for (const [lang, route] of Object.entries(routes)) {
     </section>
     <section class="container workspace" aria-labelledby="report-title">
       <div class="report-heading"><h2 id="report-title" tabindex="-1">${s('dashboard')}</h2><div id="exports" class="exports" hidden>
-        <button type="button" data-export="pdf">${s('pdf')}</button><button type="button" data-export="csv">CSV</button><button type="button" data-export="json">JSON</button>
+        <button type="button" data-export="pdf">${s('pdf')}</button><button type="button" data-export="csv">CSV</button><button type="button" data-export="json">JSON</button><button type="button" id="save-history">${s('saveHistory')}</button>
       </div></div>
       <div class="placeholder" id="report-empty">
         <div class="empty-icon" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -96,12 +107,16 @@ for (const [lang, route] of Object.entries(routes)) {
         <p>${s('emptyText')}</p>
       </div>
       <div id="scan-progress" class="placeholder progress-box" hidden>
-        <div class="progress-inner"><div class="progress-heading"><h3>${s('loading')}</h3><span id="progress-count" dir="ltr"></span></div>
+        <div class="progress-inner"><div class="progress-heading"><h3 id="progress-phase">${s('loading')}</h3><span id="progress-count" dir="ltr"></span></div>
         <progress id="progress-bar" aria-label="${s('loading')}" value="0" max="1"></progress>
         <p id="progress-url" dir="ltr"></p><button class="secondary" id="cancel" type="button">${s('cancel')}</button></div>
       </div>
       <p class="visually-hidden" id="announcement" role="status" aria-live="polite"></p>
+      <button class="secondary" id="resume" type="button" hidden>${s('resume')}</button>
       <div id="results" hidden></div>
+      <details class="panel history-panel"><summary>${s('history')}</summary>
+        <div id="history-list"></div><button class="secondary" id="clear-history" type="button" hidden>${s('clearHistory')}</button>
+      </details>
     </section>
     <section id="methodology" class="container explanation" aria-labelledby="how-title">
       <div class="explanation-intro"><h2 id="how-title">${s('how')}</h2><p>${s('howText')}</p></div>
@@ -110,6 +125,10 @@ for (const [lang, route] of Object.entries(routes)) {
         <article><h3>${s('measurement')}</h3><p>${s('measurementText')}</p></article>
         <article><h3>${s('methodology')}</h3><p>${s('methodText')}</p></article>
       </div>
+      <section class="faq" aria-labelledby="faq-title"><h2 id="faq-title">${s('faq')}</h2>
+        ${[['faqScope','faqScopeAnswer'], ['faqScore','faqScoreAnswer'], ['faqFix','faqFixAnswer']].map(([question, answer]) => `<details><summary>${s(question)}</summary><p>${s(answer)}</p></details>`).join('')}
+        <a href="/seo/why-website-not-appearing-google/" hreflang="ar">${s('guide')}</a>
+      </section>
       <aside class="service"><div><h2>${s('assistance')}</h2><p>${s('assistanceText')}</p></div><a href="/seo/">${s('services')}</a></aside>
     </section>
     <article id="print-report" hidden></article>

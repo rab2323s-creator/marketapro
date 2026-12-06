@@ -1,14 +1,15 @@
 import {test} from 'node:test';
+import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {createWorker} from '../src/index.js';
-import {boundedBody, createTransport, destination, isPublicAddress, LIMITS} from '../src/transport.js';
-import {isAllowed, parseRobots, parseSitemap} from '../src/discovery.js';
+import {boundedBody, createTransport, destination, gatewayConfiguration, isPublicAddress, LIMITS} from '../src/transport.js';
+import {inspectSite, isAllowed, parseRobots, parseSitemap} from '../src/discovery.js';
 import {ApiError, cleanUrl, csvCell, scan, score} from '../../tools/seo-analyzer/engine.js';
 
 const origin = 'https://marketapro.com';
 const base = `${origin}/`;
 const okLimit = {limit: async () => ({success: true})};
-const env = {CLIENT_LIMIT: okLimit, SITE_LIMIT: okLimit, EDGE_LIMIT: okLimit};
+const env = {CLIENT_LIMIT: okLimit, SITE_LIMIT: okLimit, EDGE_LIMIT: okLimit, AUDIT_BUDGET: {getByName: () => ({fetch: async () => new Response(null, {status: 204})})}};
 const post = (body, headers = {}) => new Request('https://audit.test/v1/page', {method: 'POST',
   headers: {'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1', ...headers}, body: JSON.stringify(body)});
 const publicDns = (url, records) => {
@@ -134,7 +135,7 @@ test('API keeps health compatibility, rejects disallowed origins and fails close
 });
 
 test('score excludes untested checks, preserves tested zeros, and equally weights categories', () => {
-  const result = score([{category: 'technical', severity: 'critical', weight: 99}, {category: 'technical', severity: 'not_tested', weight: 100},
+  const result = score([{category: 'technical', code: 'http', url: base, severity: 'critical', weight: 99}, {category: 'technical', code: 'canonical', url: base, severity: 'not_tested', weight: 100},
     {category: 'onpage', severity: 'passed', weight: 1}, {category: 'content', severity: 'low', weight: 0}]);
   assert.equal(result.overall, 50);
   assert.equal(result.categories.technical.score, 0);
@@ -167,9 +168,93 @@ test('client crawl caps pages, deduplicates links, reports a measured broken lin
     }});
   assert.equal(calls.length, 4);
   assert.equal(result.pages.length, 2);
-  assert.equal(progress.at(-1).type, 'complete');
+  assert.equal(progress.at(-1).type, 'quota_exceeded');
+  assert.equal(result.status, 'quota_exceeded');
   assert.equal(result.usage.apiRequests, 4);
   assert.ok(result.findings.some(item => item.code === 'broken_links' && item.severity === 'high'));
-  assert.equal(result.comparison[0].error, 'rate_limited');
+  assert.equal(result.comparison.length, 0);
+  assert.ok(result.checkpoint);
   assert.equal(result.coverage.resourceLimited, true);
+});
+
+test('arbitrary hostname is sent only to a configured gateway and default transport fails closed', async () => {
+  const target = 'https://example.com/?page=2';
+  assert.throws(() => destination(target), {code: 'destination_unsupported'});
+  assert.equal(destination('https://example.com/?utm_source=email&page=2', undefined, true).href, target);
+  assert.throws(() => destination('https://example.com/?page=2&page=3', undefined, true), {code: 'query_unsupported'});
+  assert.throws(() => gatewayConfiguration({AUDIT_PUBLIC: 'true'}), {code: 'egress_unavailable'});
+  const gateway = gatewayConfiguration({AUDIT_PUBLIC: 'true', EGRESS_URL: 'https://egress.example.net/v1/fetch',
+    EGRESS_TOKEN: 'x'.repeat(40)});
+  const calls = [];
+  const transport = createTransport({gateway, fetcher: async (uri, options) => {
+    calls.push(uri);
+    assert.equal(options.redirect, 'manual');
+    assert.equal(options.headers.Authorization, 'Bearer ' + 'x'.repeat(40));
+    assert.deepEqual(JSON.parse(options.body), {url: target, kind: 'page'});
+    return new Response('body', {headers: {'X-Audit-Status': '200', 'X-Audit-Content-Type': 'text/html'}});
+  }});
+  assert.equal((await transport.get(target, {limit: 100})).data.length, 4);
+  assert.deepEqual(calls, ['https://egress.example.net/v1/fetch']);
+  assert.equal(transport.usage().dnsRequests, 0);
+});
+
+test('nested and multiple sitemaps support gzip with an expanded-byte limit', async () => {
+  const common = {rules: [], status: 200, state: 'available', url: base + 'robots.txt'};
+  const sitemap = (kind, tag, urls) => `<${kind}>${urls.map(url => `<${tag}><loc>${url}</loc></${tag}>`).join('')}</${kind}>`;
+  const robots = {read: async () => ({...common, sitemaps: [base + 'index.xml', base + 'extra.xml']}), enforce: async () => {}};
+  const files = {
+    '/index.xml': sitemap('sitemapindex', 'sitemap', [base + 'nested.xml']),
+    '/nested.xml': sitemap('sitemapindex', 'sitemap', [base + 'leaf.xml.gz']),
+    '/leaf.xml.gz': gzipSync(sitemap('urlset', 'url', [base + 'product/'])),
+    '/extra.xml': sitemap('urlset', 'url', [base + 'article/'])
+  };
+  const transport = createTransport({fetcher: async input => {
+    const url = new URL(input);
+    if (url.hostname === 'cloudflare-dns.com') return publicDns(url);
+    return new Response(files[url.pathname], {headers: {'Content-Type': 'application/xml'}});
+  }});
+  const result = await inspectSite(new URL(base), transport, robots);
+  assert.equal(result.sitemap.complete, true);
+  assert.equal(result.sitemap.files.length, 4);
+  assert.deepEqual(new Set(result.sitemap.urls), new Set([base + 'article/', base + 'product/']));
+  files['/extra.xml'] = gzipSync('<urlset>' + ' '.repeat(LIMITS.sitemapBytes + 1) + '</urlset>');
+  const expanded = await inspectSite(new URL(base), transport, robots);
+  assert.equal(expanded.sitemap.complete, false);
+  assert.equal(expanded.sitemap.files.find(file => file.url.endsWith('extra.xml')).state, 'sitemap_too_large');
+});
+
+test('failed and cancelled audits avoid completion and resume keeps prior results', async () => {
+  const phases = [];
+  const options = {url: base, competitors: [], keywords: [], pageLimit: 2, depthLimit: 1, onProgress: update => phases.push(update.type)};
+  const failure = await scan({...options, request: async () => { throw new ApiError('destination_unsupported', true); }});
+  assert.equal(failure.status, 'failed');
+  assert.equal(phases.includes('complete'), false);
+  const child = base + 'child/';
+  const controller = new AbortController();
+  const page = url => ({url, status: 200, requestedUrl: url, redirectChain: [], findings: [],
+    links: {internal: url === base ? [{url: child}] : [], omitted: 0}, performance: {sampled: false}});
+  const interrupted = await scan({...options, signal: controller.signal, request: async (kind, {url}) => {
+    if (kind === 'site') return {};
+    if (url === base) return page(url);
+    controller.abort();
+    throw new ApiError('cancelled', true);
+  }});
+  assert.equal(interrupted.status, 'cancelled');
+  assert.equal(interrupted.pages.length, 1);
+  const resumed = await scan({...options, initial: interrupted.checkpoint, request: async (kind, {url}) => {
+    assert.equal(kind, 'page');
+    assert.equal(url, child);
+    return page(url);
+  }});
+  assert.equal(resumed.status, 'complete');
+  assert.equal(resumed.pages.length, 2);
+});
+
+test('score deduplicates a finding and withholds perfect overall scores from incomplete coverage', () => {
+  const finding = {url: base, category: 'technical', code: 'http', weight: 4, severity: 'passed'};
+  const result = score([finding, finding, {...finding, code: 'canonical', severity: 'not_tested'}]);
+  assert.equal(result.categories.technical.tested, 1);
+  assert.equal(result.coverage, 50);
+  assert.equal(result.overall, 99);
+  assert.equal(result.confidence, 'limited');
 });

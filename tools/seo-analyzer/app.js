@@ -1,5 +1,5 @@
-import {strings} from './copy.js?v=1.0.2';
-import {ApiError, CATEGORIES, SEVERITIES, MAX_COMPETITORS, MAX_PAGES, cleanUrl, csvCell, scan, sortFindings} from './engine.js';
+import {strings} from './copy.js?v=2.0.0';
+import {ApiError, CATEGORIES, CRAWL_MODES, SEVERITIES, MAX_COMPETITORS, MAX_PAGES, cleanUrl, csvCell, scan, sortFindings} from './engine.js?v=2.0.0';
 
 const locale = document.documentElement.lang;
 const {t, rule} = strings(locale);
@@ -14,6 +14,10 @@ const number = value => value == null ? '—' : numberFormat.format(value);
 const time = value => value == null ? '—' : `${number(value)} ms`;
 let report = null;
 let controller = null;
+let resume = null;
+let activePageLimit = MAX_PAGES;
+const historyKey = 'marketapro-audit-v2';
+const excludesCheckpoint = ({checkpoint, ...data}) => data;
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -52,13 +56,13 @@ async function request(kind, body, signal) {
     throw new ApiError(signal.aborted ? 'cancelled' : timeout.aborted ? 'timeout' : 'scan_unavailable', signal.aborted || !timeout.aborted);
   }
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new ApiError(response.status >= 400 ? 'quota' : 'scan_unavailable', true);
+    throw new ApiError([429, 503].includes(response.status) ? 'quota' : 'scan_unavailable', true);
   }
   let payload;
   try { payload = await response.json(); } catch { throw new ApiError('scan_unavailable', true); }
   if (!response.ok) {
-    const fatal = ['rate_limited', 'limiter_unavailable', 'budget', 'destination_unsupported', 'invalid_url'].includes(payload.error) &&
-      (kind === 'site' || !['destination_unsupported', 'invalid_url'].includes(payload.error));
+    const fatal = ['rate_limited', 'limiter_unavailable', 'budget', 'destination_unsupported', 'query_unsupported', 'invalid_url'].includes(payload.error) &&
+      (kind === 'site' || !['destination_unsupported', 'query_unsupported', 'invalid_url'].includes(payload.error));
     throw new ApiError(payload.error === 'limiter_unavailable' ? 'quota' : payload.error, fatal, payload.usage);
   }
   return payload;
@@ -68,9 +72,9 @@ function updateProgress({step, max, type, url}) {
   get('progress-bar').max = max || 1;
   get('progress-bar').value = step;
   get('progress-count').textContent = `${number(step)} / ${number(max)}`;
-  const label = {site: 'discovery', page: 'analyze', compare: 'compare', complete: 'complete'}[type];
+  get('progress-phase').textContent = t(type) || t('loading');
   get('progress-url').textContent = url;
-  announcement(`${t(label)} ${url}`);
+  announcement(`${t(type) || t('loading')} ${url}`);
 }
 
 function setRunning(running) {
@@ -92,42 +96,65 @@ function inputOptions() {
   if (keywords.length > 5 || keywords.some(keyword => keyword.length > 80)) throw new ApiError('keywords_invalid');
   if (competitors.length > MAX_COMPETITORS || competitors.includes(url) || new Set(competitors).size !== competitors.length) throw new ApiError('competitors_invalid');
   const crawl = new FormData(form).get('mode') === 'crawl';
-  return {url, competitors, keywords, pageLimit: crawl ? Math.min(MAX_PAGES, Number(get('page-limit').value)) : 1,
+  return {url, competitors, keywords, pageLimit: crawl ? Math.min(activePageLimit, Number(get('page-limit').value)) : 1,
     depthLimit: crawl ? Number(get('depth-limit').value) : 0};
 }
 
 form.addEventListener('change', () => { get('crawl-controls').hidden = new FormData(form).get('mode') !== 'crawl'; });
 get('cancel').addEventListener('click', () => controller?.abort());
-form.addEventListener('submit', async event => {
+get('resume').addEventListener('click', () => {
+  if (resume) runAudit(resume.options, resume.checkpoint);
+});
+form.addEventListener('submit', event => {
   event.preventDefault();
   if (controller) return;
   let options;
   try { options = inputOptions(); }
-  catch (error) { errorDisplay(errorMessage(error.code)); return; }
+  catch (error) {
+    report = null;
+    resume = null;
+    resultArea.replaceChildren();
+    get('resume').hidden = true;
+    setRunning(false);
+    errorDisplay(errorMessage(error.code));
+    return;
+  }
+  runAudit(options);
+});
+
+async function runAudit(options, checkpoint) {
+  if (controller) return;
+  report = null;
+  resume = null;
+  resultArea.replaceChildren();
+  get('resume').hidden = true;
   controller = new AbortController();
   const signal = controller.signal;
   errorDisplay('');
   setRunning(true);
-  get('progress-url').textContent = '';
   try {
-    const candidate = await scan({...options, onProgress: updateProgress, request: (kind, body) => request(kind, body, signal)});
-    if (signal.aborted) { announcement(t('cancelled')); return; }
-    if (candidate.siteError && !candidate.pages.length && !candidate.errors.length) {
-      errorDisplay(errorMessage(candidate.siteError));
-      return;
+    const candidate = await scan({...options, initial: checkpoint, signal, throttle: 300, onProgress: updateProgress,
+      request: (kind, body) => request(kind, body, signal)});
+    if (candidate.checkpoint) resume = {options, checkpoint: candidate.checkpoint};
+    if (candidate.pages.length || candidate.site?.robots || candidate.comparison.some(entry => entry.status)) {
+      report = excludesCheckpoint(candidate);
+      render(report);
+      get('report-title').focus();
     }
-    report = candidate;
-    render(candidate);
-    announcement(candidate.errors.length || candidate.siteError ? t('partial') : t('complete'));
-    get('report-title').focus();
+    const reason = candidate.reason || candidate.siteError || candidate.errors[0]?.code;
+    if (candidate.status !== 'complete') {
+      errorDisplay([t(candidate.status), reason && errorMessage(reason), resume && t('resumeHint')].filter(Boolean).join(' '));
+    }
+    announcement(t(candidate.status));
   } catch (error) {
     errorDisplay(error.code ? errorMessage(error.code) : t('reportFail'));
   } finally {
     controller = null;
     setRunning(false);
-    if (signal.aborted) get('submit').focus();
+    get('resume').hidden = !resume;
+    if (signal.aborted) (resume ? get('resume') : get('submit')).focus();
   }
-});
+}
 
 function evidence(item) {
   return item.evidence.length ? item.evidence.map(value => t(value) || String(value)).join(' · ') : '—';
@@ -145,7 +172,15 @@ function issueDetail(item, printing = false) {
   const summary = block(printing ? 'h3' : 'summary', [node('span', copy.label, 'issue-title'), chip,
     node('bdi', item.url, 'issue-url')]);
   const content = definitions([[t('evidence'), evidence(item)], [t('reason'), copy.explanation], [t('fix'), copy.fix], [t('benefit'), copy.benefit],
-    [t('weight'), number(item.weight)]], 'issue-detail');
+    [t('difficulty'), t(copy.difficulty)], [t('weight'), number(item.weight)]], 'issue-detail');
+  if (copy.example) content.append(block('div', [node('dt', t('exampleFix')), block('dd', [node('code', copy.example)])]));
+  if (!printing && SEVERITIES.indexOf(item.severity) < 4) {
+    const action = button(t('copyFix'), async () => {
+      try { await navigator.clipboard.writeText(copy.fix); announcement(t('copied')); }
+      catch { announcement(t('copyUnavailable')); }
+    }, 'secondary');
+    return block('details', [summary, content, action], 'issue');
+  }
   return block(printing ? 'div' : 'details', [summary, content], 'issue');
 }
 
@@ -157,6 +192,7 @@ function overview(data, filterIssues) {
   if (overall !== null) scoreNumber.append(node('small', '/ 100'));
   const mainScore = block('div', [node('h3', t('score')), scoreNumber, definitions([
     [t('testedPages'), number(data.pages.length)], [t('checks'), number(total)],
+    [t('measurementCoverage'), `${number(data.scores.coverage)}%`], [t('confidence'), t(data.scores.confidence)],
     [t('priority'), number(issues.filter(item => ['critical', 'high'].includes(item.severity)).length)]
   ], 'mini-summary')], 'panel score-panel');
   const chart = block('div', [node('h3', t('categoryScores')), node('p', t('scoresHint'))], 'panel chart-panel');
@@ -177,6 +213,18 @@ function overview(data, filterIssues) {
   }
   const actions = block('section', [node('h3', t('action')), issues.length ? block('div', issues.slice(0, 5).map(item => issueDetail(item)), 'issue-list') : node('p', t('noIssues'))], 'panel action-panel');
   if (issues.length > 5) actions.append(button(t('issues'), () => filterIssues('all', 'open'), 'secondary'));
+  const previous = listHistory().find(entry => entry.url === data.url && entry.measuredAt !== data.measuredAt &&
+    entry.coverage.pageLimit === data.coverage.pageLimit && entry.coverage.depthLimit === data.coverage.depthLimit &&
+    JSON.stringify(entry.keywords) === JSON.stringify(data.keywords));
+  if (previous) actions.append(block('aside', [node('h3', t('previousAudit')),
+    definitions([[t('scannedAt'), localDate(previous.measuredAt)],
+      [t('score'), `${number(previous.scores.overall)} → ${number(data.scores.overall)}`],
+      [t('measurementCoverage'), `${number(previous.scores.coverage)}% → ${number(data.scores.coverage)}%`]])], 'history-comparison'));
+  if (issues.some(item => ['critical', 'high'].includes(item.severity))) {
+    const link = node('a', t('assistance'));
+    link.href = '/seo/';
+    actions.append(link);
+  }
   const coverage = block('details', [node('summary', t('coverage')), definitions(coverageStats(data))], 'panel coverage-panel');
   return [block('div', [mainScore, chart], 'overview-grid'), actions, coverage];
 }
@@ -203,20 +251,27 @@ function findingsPanel(data) {
   const urls = [...new Set(data.findings.map(item => item.url))];
   const pages = filterField(t('pages'), [['all', t('all')], ...urls.map(url => [url, url])]);
   pages.select.dir = 'ltr';
+  const search = node('input');
+  search.type = 'search';
+  search.maxLength = 100;
+  const searchLabel = block('label', [node('span', t('searchFindings')), search]);
   const count = node('p', '', 'issue-count');
   count.setAttribute('aria-live', 'polite');
   const list = node('div', '', 'issue-list');
   const update = () => {
-    const selected = data.findings.filter(item => (severities.select.value === 'all' || severities.select.value === item.severity ||
+    const term = search.value.trim().normalize('NFKC').toLocaleLowerCase(locale);
+    const selected = data.findings.filter(item => (!term || [item.url, rule(item.code).label, evidence(item), rule(item.code).fix]
+      .some(value => value.normalize('NFKC').toLocaleLowerCase(locale).includes(term))) && (severities.select.value === 'all' || severities.select.value === item.severity ||
       (severities.select.value === 'open' && SEVERITIES.indexOf(item.severity) < 4)) &&
       (categories.select.value === 'all' || categories.select.value === item.category) &&
       (pages.select.value === 'all' || pages.select.value === item.url));
     count.textContent = `${number(selected.length)} / ${number(data.findings.length)} ${t('issues')}`;
     list.replaceChildren(...(selected.length ? selected.map(item => issueDetail(item)) : [node('p', t('noneFound'))]));
   };
+  search.addEventListener('input', update);
   for (const field of [severities, categories, pages]) field.select.addEventListener('change', update);
   update();
-  const panel = block('section', [block('div', [severities.label, categories.label, pages.label], 'issue-filters'), count, list], 'panel');
+  const panel = block('section', [block('div', [severities.label, categories.label, pages.label, searchLabel], 'issue-filters'), count, list], 'panel');
   return {panel, filter(category, severity) {
     categories.select.value = category;
     severities.select.value = severity;
@@ -230,6 +285,7 @@ function pageMetrics(page) {
   const facts = [[t('httpStatus'), page.status], [t('response'), time(page.performance.headersMs)], [t('elapsed'), time(page.performance.elapsedMs)],
     [t('payload'), `${number(page.performance.htmlBytes)}${page.performance.sampled ? ` · ${t('sampled')}` : ''}`], [t('crawlDepth'), number(page.depth)],
     [t('discoveredFrom'), t(page.source)], [t('compression'), page.headers.encoding || '—'], [t('caching'), page.headers.cacheControl || '—']];
+  if (page.pageScores) facts.push([t('pageScore'), number(page.pageScores.overall)]);
   if (page.meta) facts.push([t('words'), number(page.content.words)], [t('headingCount'), number(page.content.headingCount)],
     [t('internal'), number(page.links.internalCount)], [t('external'), number(page.links.externalCount)], [t('schema'), number(page.structured.jsonLd)]);
   return facts;
@@ -273,6 +329,8 @@ function comparisonTable(data) {
     [t('response'), page => time(page.performance?.headersMs)], [t('payload'), page => number(page.performance?.htmlBytes)],
     [t('words'), page => number(page.content?.words)], [t('headingCount'), page => number(page.content?.headingCount)],
     [t('internal'), page => number(page.links?.internalCount)], [t('schema'), page => number(page.structured?.jsonLd)],
+    [rule('indexability').label, page => page.indexability], [t('measurementCoverage'), page => page.measurement],
+    [t('keywords'), page => page.content?.placements.map(entry => `${entry.keyword} (${entry.fields.length})`).join(' · ')],
     ...CATEGORIES.map(category => [t(category), page => number(page.categories?.[category]?.score)])];
   const rows = reads.map(([key, read], index) => {
     const title = node('th', key);
@@ -287,13 +345,21 @@ function comparisonTable(data) {
         }
       } else {
         const scores = entry.scores || entry.comparisonScores;
-        row.append(block('td', [node('bdi', read({...entry, score: scores?.overall, categories: scores?.categories}) || '—')]));
+        row.append(block('td', [node('bdi', read({...entry, score: scores?.overall, categories: scores?.categories, measurement: scores ? `${number(scores.coverage)}%` : undefined}) || '—')]));
       }
     }
     return row;
   });
   const table = block('table', [block('thead', [block('tr', [node('th', t('comparisons')), ...headings])]), block('tbody', rows)], 'comp-table');
-  return block('div', [node('p', t('compareHint')), block('div', [table], 'comp-scroll')]);
+  const summaries = competitors.filter(entry => !entry.error).map(entry => {
+    const categories = Object.entries((entry.scores || entry.comparisonScores)?.categories || {})
+      .filter(([, group]) => group.score !== null).sort((a, b) => b[1].score - a[1].score);
+    if (!categories.length) return null;
+    const label = ([name, group]) => `${t(name)} · ${number(group.score)}`;
+    return block('article', [node('bdi', entry.url), definitions([[t('strength'), label(categories[0])],
+      [t('opportunity'), label(categories.at(-1))]])]);
+  }).filter(Boolean);
+  return block('div', [node('p', t('compareHint')), block('div', [table], 'comp-scroll'), ...summaries]);
 }
 
 function localDate(value) { return dateFormat.format(new Date(value)); }
@@ -310,11 +376,11 @@ function render(data) {
       entry.panel.hidden = id !== key;
     }
   }
-  const coverageIssue = data.errors.length || data.siteError || data.comparison.some(entry => entry.error);
+  const coverageIssue = data.status !== 'complete';
   const meta = block('div', [node('bdi', data.url), node('time', localDate(data.measuredAt))], 'report-meta');
   meta.querySelector('time').dateTime = data.measuredAt;
   resultArea.replaceChildren(meta);
-  if (coverageIssue) resultArea.append(node('p', data.siteError ? `${t('partial')} ${errorMessage(data.siteError)}` : t('partial'), 'partial-note'));
+  if (coverageIssue) resultArea.append(node('p', data.siteError ? `${t(data.status)} ${errorMessage(data.siteError)}` : t(data.status), 'partial-note'));
   const panels = {
     overview: block('section', overview(data, (category, severity = 'all') => { show('issues'); findings.filter(category, severity); })),
     issues: findings.panel,
@@ -344,14 +410,17 @@ function save(content, kind, extension) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
 }
 
-function expanded(item) { return {...item, ...rule(item.code), localizedEvidence: evidence(item)}; }
+function expanded(item) {
+  const copy = rule(item.code);
+  return {...item, ...copy, difficultyLabel: t(copy.difficulty), localizedEvidence: evidence(item)};
+}
 
 function exportCsv(data) {
-  const header = [t('scannedAt'), t('address'), t('category'), t('severity'), t('issues'), t('evidence'), t('reason'), t('fix'), t('benefit'), t('weight'), t('methodology')];
+  const header = [t('scannedAt'), t('address'), t('category'), t('severity'), t('issues'), t('evidence'), t('reason'), t('fix'), t('benefit'), t('difficulty'), t('exampleFix'), t('weight'), t('score'), t('measurementCoverage'), t('methodology')];
   const full = [...data.findings, ...data.comparison.flatMap(entry => entry.findings || [])];
   const rows = sortFindings(full).map(item => {
     const copy = rule(item.code);
-    return [data.measuredAt, item.url, t(item.category), t(item.severity), copy.label, evidence(item), copy.explanation, copy.fix, copy.benefit, item.weight, t('methodText')];
+    return [data.measuredAt, item.url, t(item.category), t(item.severity), copy.label, evidence(item), copy.explanation, copy.fix, copy.benefit, t(copy.difficulty), copy.example, item.weight, data.scores.overall, data.scores.coverage, t('methodText')];
   });
   save('\ufeff' + [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n'), 'text/csv', 'csv');
 }
@@ -359,18 +428,33 @@ function exportCsv(data) {
 function printableFindings(findings) {
   const counts = Object.fromEntries(SEVERITIES.map(severity => [severity, 0]));
   for (const {severity} of findings) counts[severity]++;
-  const priorities = sortFindings(findings.filter(item => SEVERITIES.indexOf(item.severity) < 4));
+  const groups = new Map();
+  for (const item of sortFindings(findings.filter(item => SEVERITIES.indexOf(item.severity) < 4))) {
+    const key = `${item.code}/${item.severity}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const actionPlan = [...groups.values()].map(items => {
+    const first = items[0];
+    const copy = rule(first.code);
+    const heading = node('h3', `${t(first.severity)} · ${copy.label}`);
+    const scope = block('ul', items.map(item => block('li', [node('bdi', item.url), node('p', evidence(item))])));
+    const details = definitions([[t('fix'), copy.fix], [t('benefit'), copy.benefit], [t('difficulty'), t(copy.difficulty)]], 'issue-detail');
+    return block('div', [heading, node('strong', t('affectedPages')), scope, details], 'issue print-group');
+  });
   return [definitions(SEVERITIES.map(severity => [t(severity), number(counts[severity])])),
-    ...(priorities.length ? priorities.map(item => issueDetail(item, true)) : [node('p', t('noIssues'))])];
+    ...(actionPlan.length ? actionPlan : [node('p', t('noIssues'))])];
 }
 
 function populatePrint(data) {
   const score = data.scores.overall === null ? '—' : `${number(data.scores.overall)} / 100`;
   const container = get('print-report');
   container.replaceChildren(node('h1', `${t('dashboard')} · MarketAPro`), node('bdi', data.url),
-    node('p', `${t('scannedAt')} ${localDate(data.measuredAt)}`), node('p', `${t('score')} ${score}`),
+    node('p', `${t('scannedAt')} ${localDate(data.measuredAt)}`), node('p', `${t('score')} ${score} · ${t('measurementCoverage')} ${number(data.scores.coverage)}%`),
+    node('p', t(data.status)),
     definitions(CATEGORIES.map(key => [t(key), number(data.scores.categories[key].score)])),
     node('h2', t('methodology')), node('p', t('methodText')),
+    node('h2', t('limitations')), node('p', t('measurementText')),
     node('h2', t('coverage')), definitions(coverageStats(data)),
     node('h2', t('action')), ...printableFindings(data.findings),
     node('h2', t('pages')), ...data.pages.map(page => block('div', [node('bdi', page.url), definitions(pageMetrics(page))], 'panel')));
@@ -380,11 +464,48 @@ function populatePrint(data) {
   }
 }
 
+function listHistory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(historyKey) || '[]');
+    return Array.isArray(value) ? value.filter(entry => entry?.reportVersion === '2.0' && entry?.scores && Array.isArray(entry.pages)).slice(0, 3) : [];
+  } catch { return []; }
+}
+
+function renderHistory() {
+  const panel = get('history-list');
+  const data = listHistory();
+  panel.replaceChildren(...(data.length ? data.map(entry => button(`${entry.url} · ${localDate(entry.measuredAt)}`, () => {
+    if (controller) return;
+    report = entry;
+    render(report);
+    setRunning(false);
+    get('report-title').focus();
+  }, 'secondary')) : [node('p', t('emptyHistory'))]));
+  get('clear-history').hidden = !data.length;
+}
+
+get('save-history').addEventListener('click', () => {
+  if (!report) return;
+  try {
+    const entries = [report, ...listHistory().filter(entry => entry.measuredAt !== report.measuredAt)].slice(0, 3);
+    const encoded = JSON.stringify(entries);
+    if (encoded.length > 1_500_000) throw new Error('history_budget');
+    localStorage.setItem(historyKey, encoded);
+    renderHistory();
+    announcement(t('savedHistory'));
+  } catch { announcement(t('historyUnavailable')); }
+});
+get('clear-history').addEventListener('click', () => {
+  try { localStorage.removeItem(historyKey); renderHistory(); announcement(t('clearedHistory')); }
+  catch { announcement(t('historyUnavailable')); }
+});
+renderHistory();
+
 get('exports').addEventListener('click', event => {
   if (!report) return;
   switch (event.target.closest('button')?.dataset.export) {
     case 'json':
-      save(JSON.stringify({...report, locale, scoringMethodology: t('methodText'), findings: report.findings.map(expanded),
+      save(JSON.stringify({...report, locale, scoringMethodology: t('methodText'), measurementLimits: t('measurementText'), findings: report.findings.map(expanded),
         comparison: report.comparison.map(entry => ({...entry, findings: entry.findings?.map(expanded)}))}, null, 2), 'application/json', 'json');
       break;
     case 'csv': exportCsv(report); break;
@@ -393,3 +514,15 @@ get('exports').addEventListener('click', event => {
 });
 window.addEventListener('beforeprint', () => { if (report) populatePrint(report); });
 get('submit').disabled = false;
+if (!preview) {
+  fetch(new URL('/health', api), {credentials: 'omit', signal: AbortSignal.timeout(3500)})
+    .then(response => response.ok ? response.json() : null)
+    .then(health => {
+      if (!health?.analysisAvailable) return;
+      if (health.stage === 'pinned-egress-configured') get('address-hint').textContent = t('publicHint');
+      if (CRAWL_MODES.includes(health.pageLimit)) {
+        activePageLimit = health.pageLimit;
+        for (const option of get('page-limit').options) option.disabled = Number(option.value) > activePageLimit;
+      }
+    }).catch(() => {});
+}
