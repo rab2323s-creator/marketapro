@@ -14,7 +14,7 @@ xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <!-- مركز SEO والأدلة -->
   <url>
     <loc>https://marketapro.com/seo/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
@@ -26,20 +26,20 @@ xmlns:xhtml="http://www.w3.org/1999/xhtml">
   </url>
   <url>
     <loc>https://marketapro.com/seo/google-search-console-guide/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://marketapro.com/seo/ecommerce-seo/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
     <loc>https://marketapro.com/seo/%D8%A3%D8%B3%D8%B9%D8%A7%D8%B1-%D8%AE%D8%AF%D9%85%D8%A7%D8%AA-%D8%A7%D9%84%D8%B3%D9%8A%D9%88-%D9%81%D9%8A-%D8%A7%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9/</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -47,6 +47,13 @@ xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://marketapro.com/seo/%D8%B4%D8%B1%D9%83%D8%A9-%D8%B3%D9%8A%D9%88-%D9%81%D9%8A-%D9%85%D8%B5%D8%B1/</loc>
     <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://marketapro.com/seo/%D8%B3%D9%8A%D9%88-%D9%85%D8%AA%D8%AC%D8%B1-%D8%B3%D9%84%D8%A9/</loc>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -385,7 +392,7 @@ xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <!-- تصنيفات المقالات -->
   <url>
     <loc>https://marketapro.com/news/category/seo/</loc>
-    <lastmod>2026-01-10</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.60</priority>
   </url>
