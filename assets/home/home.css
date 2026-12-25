@@ -110,3 +110,61 @@ figure span{padding:1px 6px}
 @media(max-width:365px){
 .bar,.bar nav{justify-content:center}
 }
+
+/* Instagram report showcase */
+.studio{overflow:clip;display:grid;grid-template-columns:45% 51%;gap:4%;align-items:center}
+.studio .actions{gap:16px 24px;font-size:16px;margin-top:30px}
+.ig-stage{
+  position:relative;isolation:isolate;padding:50px 5%;
+  background:radial-gradient(ellipse,#107a7666,transparent 71%);
+}
+.ig-stage:before,.ig-stage:after{
+  content:"";position:absolute;inset:15% 0;z-index:-1;
+  border:1px solid #41ead054;border-radius:50%;transform:rotate(-25deg);
+  box-shadow:0 0 30px #41ead012,inset 0 0 30px #41ead012;
+}
+.ig-stage:after{transform:rotate(25deg);border-color:#ffda9045}
+.ig-report{
+  padding:6%;border-radius:24px;border:1px solid #38616a;
+  background:linear-gradient(130deg,#103944fa,#061e2b 55%,#0a2931);
+  box-shadow:0 25px 48px #0005,inset 0 1px #ffffff18;
+  color:#bed4db;font-size:15px;
+}
+.ig-heading{display:flex;align-items:center;gap:12px;color:white;font-size:21px}
+.ig-heading svg,.ig-results strong{color:var(--mint)}
+.ig-example{margin-top:8px}
+.ig-results{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;margin:7% 0}
+.ig-results strong{display:block;font:800 clamp(32px,4vw,60px)/1.35 Arial,sans-serif}
+.ig-dial{
+  width:94%;aspect-ratio:1;position:relative;display:grid;place-items:center;
+  border-radius:50%;background:radial-gradient(circle,#14676166,transparent 68%);
+  color:var(--gold);font-weight:800;
+}
+.ig-dial:before,.ig-dial:after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 180deg,var(--mint),var(--gold) 95%,#284550 95%);
+  mask:radial-gradient(closest-side,transparent 87%,black 88% 94%,transparent 95%);
+}
+.ig-dial:after{
+  inset:10%;background:repeating-conic-gradient(#84bdbd 0deg 1deg,transparent 1deg 6deg);
+  mask:radial-gradient(closest-side,transparent 92%,black 93%);
+}
+.ig-dial strong{color:white;font-size:clamp(28px,3vw,46px)}
+.ig-dial sup{font-size:.36em;color:#bed4db}
+.ig-report dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding-top:5%;border-top:1px solid #34515b;text-align:center}
+.ig-report dl div+div{border-inline-start:1px solid #34515b}
+.ig-report dd{margin:0;color:white;font:800 24px/1.5 Arial,sans-serif}
+@media(max-width:1050px){
+  .ig-report{font-size:13px;padding:5%}
+}
+@media(max-width:800px){
+  .studio{grid-template-columns:100%;gap:12px}
+  .ig-stage{width:min(100%,520px);margin:auto;padding:28px 2%}
+  .studio .actions{flex-direction:column;align-items:stretch;text-align:center}
+}
+@media(max-width:460px){
+  .ig-heading{font-size:17px}
+  .ig-report{font-size:12px}
+  .ig-report dd{font-size:19px}
+  .ig-report dt{min-height:3.5em;display:grid;align-items:center}
+}
